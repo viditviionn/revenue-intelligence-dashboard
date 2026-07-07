@@ -2,7 +2,7 @@ import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
 import type { KpiPoint } from "../types";
 import InfoTip from "./InfoTip";
-import { KPI_TIP } from "../lib/glossary";
+import { KPI_TIP, KPI_CALC } from "../lib/glossary";
 import {
   formatCurrency,
   formatNumber,
@@ -40,7 +40,9 @@ export default function KpiCard({ kpi, spark }: Props) {
     <div className="card kpi">
       <div className="kpi-label">
         {kpi.label}
-        {KPI_TIP[kpi.label] && <InfoTip text={KPI_TIP[kpi.label]} />}
+        {KPI_TIP[kpi.label] && (
+          <InfoTip text={KPI_TIP[kpi.label]} calc={KPI_CALC[kpi.label]} />
+        )}
       </div>
       <div className="kpi-value">{formatValue(kpi)}</div>
       <div>
