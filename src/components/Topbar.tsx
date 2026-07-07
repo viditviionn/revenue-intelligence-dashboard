@@ -4,11 +4,20 @@ import type { View } from "../types";
 const TITLES: Record<View, { title: string; sub: string }> = {
   overview: { title: "Revenue Overview", sub: "Overview" },
   accounts: { title: "Accounts", sub: "Accounts" },
+  deals: { title: "Deal Inspector", sub: "Deals" },
+  sentiment: { title: "Sentiment Early-Warning", sub: "Sentiment" },
+  signals: { title: "Signal Feed", sub: "Signal Feed" },
   workflows: { title: "Agent Workflows", sub: "Agent Workflows" },
   forecasting: { title: "Forecasting", sub: "Forecasting" },
 };
 
-export default function Topbar({ view }: { view: View }) {
+export default function Topbar({
+  view,
+  onAskAtlas,
+}: {
+  view: View;
+  onAskAtlas: () => void;
+}) {
   const { title, sub } = TITLES[view];
   return (
     <header className="topbar">
@@ -22,7 +31,7 @@ export default function Topbar({ view }: { view: View }) {
         <input placeholder="Search accounts, owners, workflows…" />
       </div>
 
-      <button className="pill-btn">
+      <button className="pill-btn" onClick={onAskAtlas}>
         <Sparkles size={15} />
         Ask Atlas
       </button>

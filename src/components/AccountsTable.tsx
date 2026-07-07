@@ -7,7 +7,9 @@ import {
   daysUntil,
   formatDate,
 } from "../lib/format";
-import { TODAY } from "../data/mockData";
+import { useDashboard } from "../lib/dashboard";
+import InfoTip from "./InfoTip";
+import { COLUMN_TIP } from "../lib/glossary";
 
 type SortKey =
   | "name"
@@ -42,7 +44,8 @@ function healthColor(band: HealthBand): string {
 }
 
 function RenewalCell({ iso }: { iso: string }) {
-  const days = daysUntil(iso, TODAY);
+  const { today } = useDashboard();
+  const days = daysUntil(iso, today);
   const cls = days <= 14 ? "renewal-urgent" : days <= 45 ? "renewal-soon" : "";
   return (
     <span className={cls} title={formatDate(iso)}>
@@ -104,6 +107,7 @@ export default function AccountsTable({ accounts, selectedId, onSelect }: Props)
       onClick={() => toggleSort(key)}
     >
       {label}
+      {COLUMN_TIP[label] && <InfoTip text={COLUMN_TIP[label]} />}
       {sortKey === key &&
         (asc ? (
           <ArrowUp size={12} className="arrow" />
@@ -145,8 +149,14 @@ export default function AccountsTable({ accounts, selectedId, onSelect }: Props)
           <thead>
             <tr>
               {header("name", "Account")}
-              <th>Segment</th>
-              <th>Stage</th>
+              <th>
+                Segment
+                <InfoTip text={COLUMN_TIP.Segment} />
+              </th>
+              <th>
+                Stage
+                <InfoTip text={COLUMN_TIP.Stage} />
+              </th>
               {header("arr", "ARR", true)}
               {header("nrr", "NRR", true)}
               {header("healthScore", "Health", true)}

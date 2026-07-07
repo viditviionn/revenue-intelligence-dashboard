@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Account } from "../types";
-import { accounts } from "../data/mockData";
+import { useDashboard } from "../lib/dashboard";
 import { formatCurrency } from "../lib/format";
 import AccountsTable from "./AccountsTable";
 import AccountDrawer from "./AccountDrawer";
@@ -11,6 +11,7 @@ interface Props {
 }
 
 export default function AccountsView({ initial }: Props) {
+  const { accounts } = useDashboard();
   const [selected, setSelected] = useState<Account | null>(initial ?? null);
 
   // Open the drawer when an account is handed in from another view.

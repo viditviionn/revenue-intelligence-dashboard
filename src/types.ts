@@ -1,4 +1,66 @@
-export type View = "overview" | "accounts" | "workflows" | "forecasting";
+export type View =
+  | "overview"
+  | "accounts"
+  | "deals"
+  | "sentiment"
+  | "signals"
+  | "workflows"
+  | "forecasting";
+
+export interface Signal {
+  id: string;
+  account: string;
+  owner: string;
+  arr: number;
+  type: string;
+  polarity: "positive" | "neutral" | "negative";
+  severity: "high" | "medium" | "low";
+  date: string;
+  text: string;
+}
+
+export interface Comm {
+  date: string;
+  channel: "email" | "call" | "ticket" | "chat";
+  snippet: string;
+  tone: number;
+}
+
+export interface SentimentSignal {
+  account: string;
+  segment: string;
+  owner: string;
+  arr: number;
+  usage: number;
+  health: string;
+  score: number;
+  label: "positive" | "neutral" | "negative";
+  trend: "declining" | "stable" | "improving";
+  earlyWarning: boolean;
+  latest: string;
+  comms: Comm[];
+}
+
+export interface Deal {
+  id: string;
+  name: string;
+  account: string | null;
+  type: "expansion" | "new_business";
+  segment: string;
+  owner: string;
+  amount: number;
+  stage: string;
+  ageDays: number;
+  daysToClose: number;
+  lastActivityDays: number;
+  hasNextStep: boolean;
+  multithreaded: boolean;
+  competitor: boolean;
+  pushedCount: number;
+  riskScore: number;
+  riskBand: "high" | "medium" | "low";
+  riskFactors: string[];
+}
 
 export type HealthBand = "healthy" | "watch" | "at_risk";
 
@@ -79,6 +141,26 @@ export interface Scenario {
   growth: number;
   probability: number;
   tone: "good" | "base" | "bad";
+}
+
+export interface CallInsights {
+  sentiment: "positive" | "neutral" | "mixed" | "negative";
+  sentiment_reason: string;
+  risk_signals: string[];
+  opportunities: string[];
+  next_steps: string[];
+  suggested_health_delta: number;
+  summary: string;
+  error?: string;
+}
+
+export interface Anomaly {
+  id: string;
+  severity: "high" | "medium" | "low";
+  kind: string;
+  title: string;
+  detail: string;
+  account: string | null;
 }
 
 export interface HealthDriver {
