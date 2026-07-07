@@ -1,46 +1,41 @@
-import { useState } from "react";
-import Sidebar from "./components/Sidebar";
-import Topbar from "./components/Topbar";
-import OverviewView from "./components/OverviewView";
-import AccountsView from "./components/AccountsView";
-import DealsView from "./components/DealsView";
-import SentimentView from "./components/SentimentView";
-import SignalsView from "./components/SignalsView";
-import AgentWorkflowPanel from "./components/AgentWorkflowPanel";
-import ForecastView from "./components/ForecastView";
-import AskAtlas from "./components/AskAtlas";
-import { DashboardProvider } from "./lib/dashboard";
-import type { Account, View } from "./types";
+import { Routes, Route } from "react-router-dom";
+import AuthLayout from "./components/auth/AuthLayout";
+import Login from "./components/auth/Login";
+import Signup from "./components/auth/Signup";
+import VerifyOtp from "./components/auth/VerifyOtp";
+import ForgotPassword from "./components/auth/ForgotPassword";
+import ResetPassword from "./components/auth/ResetPassword";
+import { RequireAuth, RedirectIfAuthed } from "./components/auth/guards";
+import DashboardShell from "./DashboardShell";
 
 export default function App() {
-  const [view, setView] = useState<View>("overview");
-  const [pendingAccount, setPendingAccount] = useState<Account | null>(null);
-  const [assistantOpen, setAssistantOpen] = useState(false);
-
-  function openAccount(account: Account) {
-    setPendingAccount(account);
-    setView("accounts");
-  }
-
   return (
-    <div className="app">
-      <Sidebar view={view} onNavigate={setView} />
-      <div className="main">
-        <Topbar view={view} onAskAtlas={() => setAssistantOpen(true)} />
-        <div className="content">
-          <DashboardProvider>
-            {view === "overview" && <OverviewView onOpenAccount={openAccount} />}
-            {view === "accounts" && <AccountsView initial={pendingAccount} />}
-            {view === "deals" && <DealsView />}
-            {view === "sentiment" && <SentimentView />}
-            {view === "signals" && <SignalsView />}
-            {view === "workflows" && <AgentWorkflowPanel />}
-            {view === "forecasting" && <ForecastView />}
-          </DashboardProvider>
-        </div>
-      </div>
+    <Routes>
+      {/* Public auth screens share <AuthLayout> (a layout route with an
+          <Outlet/>); RedirectIfAuthed bounces signed-in users to the app. */}
+      <Route
+        element={
+          <RedirectIfAuthed>
+            <AuthLayout />
+          </RedirectIfAuthed>
+        }
+      >
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
+        <Route path="/verify" element={<VerifyOtp />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+      </Route>
 
-      <AskAtlas open={assistantOpen} onClose={() => setAssistantOpen(false)} />
-    </div>
+      {/* Everything else is the protected dashboard. */}
+      <Route
+        path="/*"
+        element={
+          <RequireAuth>
+            <DashboardShell />
+          </RequireAuth>
+        }
+      />
+    </Routes>
   );
 }
