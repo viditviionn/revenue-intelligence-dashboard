@@ -9,6 +9,13 @@ dist-ssr
 !.vscode/extensions.json
 .idea
 
+# Backend
+backend/.venv
+backend/.env
+*.db
+__pycache__/
+*.pyc
+
 # Logs
 logs
 *.log
