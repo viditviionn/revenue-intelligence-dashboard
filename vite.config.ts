@@ -7,5 +7,13 @@ export default defineConfig({
   server: {
     port: 5173,
     open: true,
+    // Proxy API calls to the FastAPI backend in dev so the frontend can use
+    // same-origin "/api/..." paths (nginx proxies the same paths in production).
+    proxy: {
+      "/api": {
+        target: "http://localhost:8000",
+        changeOrigin: true,
+      },
+    },
   },
 });
