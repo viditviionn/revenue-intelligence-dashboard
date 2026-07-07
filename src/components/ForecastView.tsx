@@ -8,9 +8,39 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { useMemo, useState } from "react";
+import { SlidersHorizontal, RotateCcw } from "lucide-react";
 import type { ForecastPoint, Scenario } from "../types";
-import { forecast, scenarios } from "../data/mockData";
+import { useDashboard } from "../lib/dashboard";
 import { formatCurrency, formatPercent, formatSignedPercent } from "../lib/format";
+import { computeWhatIf, WHATIF_DEFAULTS, type WhatIfInputs } from "../lib/forecast";
+
+interface SliderRowProps {
+  label: string;
+  hint: string;
+  value: number;
+  onChange: (v: number) => void;
+}
+
+function SliderRow({ label, hint, value, onChange }: SliderRowProps) {
+  return (
+    <div className="slider-row">
+      <div className="slider-head">
+        <span className="slider-label">{label}</span>
+        <span className="slider-value">{Math.round(value * 100)}%</span>
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={1}
+        step={0.01}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+      <div className="slider-hint">{hint}</div>
+    </div>
+  );
+}
 
 interface TooltipProps {
   active?: boolean;
@@ -77,8 +107,31 @@ function ScenarioCard({ s }: { s: Scenario }) {
 }
 
 export default function ForecastView() {
+  const { forecast, scenarios, accounts, pipeline } = useDashboard();
   const base = scenarios.find((s) => s.tone === "base")!;
   const last = forecast[forecast.length - 1];
+
+  const [inputs, setInputs] = useState<WhatIfInputs>(WHATIF_DEFAULTS);
+  const set = (k: keyof WhatIfInputs) => (v: number) =>
+    setInputs((prev) => ({ ...prev, [k]: v }));
+
+  const whatIf = useMemo(
+    () => computeWhatIf(accounts, pipeline, forecast, inputs),
+    [accounts, pipeline, forecast, inputs],
+  );
+
+  // Merge the what-if path onto the chart data; connect it from the last actual.
+  const whatIfByQuarter = new Map(whatIf.points.map((p) => [p.quarter, p.projected]));
+  const lastActual = [...forecast].reverse().find((f) => f.actual !== null);
+  const chartData = forecast.map((f) => ({
+    ...f,
+    whatif:
+      f.quarter === lastActual?.quarter
+        ? f.actual
+        : whatIfByQuarter.get(f.quarter) ?? null,
+  }));
+
+  const endingDelta = whatIf.endingArr - whatIf.baseEndingArr;
 
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 22 }}>
@@ -132,12 +185,15 @@ export default function ForecastView() {
               <i className="dot" style={{ background: "var(--border-strong)" }} />{" "}
               Confidence band
             </span>
+            <span>
+              <i className="dot" style={{ background: "var(--accent)" }} /> What-if
+            </span>
           </div>
         </div>
 
         <ResponsiveContainer width="100%" height={300}>
           <ComposedChart
-            data={forecast}
+            data={chartData}
             margin={{ top: 10, right: 10, bottom: 0, left: 10 }}
           >
             <defs>
@@ -192,8 +248,84 @@ export default function ForecastView() {
               strokeDasharray="5 4"
               dot={{ r: 3, fill: "var(--brand)" }}
             />
+            <Line
+              type="monotone"
+              dataKey="whatif"
+              stroke="var(--accent)"
+              strokeWidth={2.5}
+              dot={{ r: 3, fill: "var(--accent)" }}
+              connectNulls
+            />
           </ComposedChart>
         </ResponsiveContainer>
+      </div>
+
+      <div className="card card-pad whatif">
+        <div className="chart-head">
+          <div>
+            <h3 style={{ fontSize: 14 }}>
+              <SlidersHorizontal
+                size={14}
+                style={{ verticalAlign: -2, marginRight: 7, color: "var(--accent)" }}
+              />
+              What-if planner
+            </h3>
+            <div style={{ color: "var(--text-faint)", fontSize: 12 }}>
+              Drag the levers to model year-end ARR against the base plan
+            </div>
+          </div>
+          <button
+            className="btn ghost"
+            style={{ padding: "6px 10px" }}
+            onClick={() => setInputs(WHATIF_DEFAULTS)}
+          >
+            <RotateCcw size={13} /> Reset
+          </button>
+        </div>
+
+        <div className="whatif-grid">
+          <div className="whatif-sliders">
+            <SliderRow
+              label="Pipeline win rate"
+              hint={`of ${formatCurrency(
+                pipeline.reduce((s, p) => s + p.value, 0),
+              )} open pipeline → +${formatCurrency(whatIf.drivers.newArr)} new`}
+              value={inputs.winRate}
+              onChange={set("winRate")}
+            />
+            <SliderRow
+              label="Churn-save rate"
+              hint={`retained of at-risk ARR → −${formatCurrency(
+                whatIf.drivers.churnedArr,
+              )} churned`}
+              value={inputs.saveRate}
+              onChange={set("saveRate")}
+            />
+            <SliderRow
+              label="Expansion capture"
+              hint={`of expansion potential → +${formatCurrency(
+                whatIf.drivers.expansionArr,
+              )} expansion`}
+              value={inputs.expansionRate}
+              onChange={set("expansionRate")}
+            />
+          </div>
+
+          <div className="whatif-result">
+            <div className="wir-label">Modeled year-end ARR</div>
+            <div className="wir-value">{formatCurrency(whatIf.endingArr)}</div>
+            <div
+              className={`wir-delta ${endingDelta >= 0 ? "pos" : "neg"}`}
+            >
+              {endingDelta >= 0 ? "+" : "−"}
+              {formatCurrency(Math.abs(endingDelta))} vs base plan
+            </div>
+            <div className="wir-foot">
+              Base plan {formatCurrency(whatIf.baseEndingArr)} · from current{" "}
+              {formatCurrency(whatIf.currentArr)}
+            </div>
+          </div>
+        </div>
       </div>
 
       <div className="section-head">

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   X,
   Bot,
@@ -7,13 +8,16 @@ import {
   Activity as ActivityIcon,
   Receipt,
   Users,
+  MessagesSquare,
+  Loader2,
+  AlertCircle,
+  ArrowUpRight,
+  ArrowDownRight,
 } from "lucide-react";
-import type { Account, ActivityItem } from "../types";
-import {
-  accountActivity,
-  healthDrivers,
-  TODAY,
-} from "../data/mockData";
+import type { Account, ActivityItem, CallInsights } from "../types";
+import { accountActivity, healthDrivers } from "../lib/derive";
+import { useDashboard } from "../lib/dashboard";
+import { analyzeCallNotes } from "../lib/api";
 import {
   formatCurrency,
   formatPercent,
@@ -62,6 +66,150 @@ function ActivityRow({ item }: { item: ActivityItem }) {
   );
 }
 
+const SENTIMENT_TONE: Record<CallInsights["sentiment"], string> = {
+  positive: "var(--good)",
+  neutral: "var(--text-dim)",
+  mixed: "var(--warn)",
+  negative: "var(--bad)",
+};
+
+function CallIntelligence({ account }: { account: Account }) {
+  const [notes, setNotes] = useState("");
+  const [status, setStatus] = useState<"idle" | "loading" | "done" | "error">(
+    "idle",
+  );
+  const [insights, setInsights] = useState<CallInsights | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function analyze() {
+    if (notes.trim().length < 12 || status === "loading") return;
+    setStatus("loading");
+    setError(null);
+    try {
+      const result = await analyzeCallNotes(account.name, notes);
+      if (result.error) {
+        setError(
+          result.error.includes("OPENAI_API_KEY")
+            ? "AI isn't configured — set OPENAI_API_KEY in backend/.env and restart the API."
+            : result.error,
+        );
+        setStatus("error");
+        return;
+      }
+      setInsights(result);
+      setStatus("done");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong.");
+      setStatus("error");
+    }
+  }
+
+  const delta = insights?.suggested_health_delta ?? 0;
+
+  return (
+    <div className="drawer-section">
+      <div className="drawer-section-title">
+        <MessagesSquare size={13} /> Call intelligence
+      </div>
+      <textarea
+        className="call-notes"
+        placeholder="Paste call or meeting notes — Atlas extracts sentiment, risks, opportunities, and next steps…"
+        value={notes}
+        onChange={(e) => setNotes(e.target.value)}
+        rows={4}
+      />
+      <div className="call-actions">
+        <button
+          className="btn primary"
+          onClick={analyze}
+          disabled={status === "loading" || notes.trim().length < 12}
+        >
+          {status === "loading" ? (
+            <Loader2 size={14} className="spin" />
+          ) : (
+            <MessagesSquare size={14} />
+          )}
+          {status === "loading" ? "Analyzing…" : "Analyze notes"}
+        </button>
+      </div>
+
+      {status === "error" && (
+        <div className="narrative-error" style={{ marginTop: 10 }}>
+          <AlertCircle size={14} />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {status === "done" && insights && (
+        <div className="call-insights">
+          <div className="ci-row">
+            <span
+              className="ci-sentiment"
+              style={{ color: SENTIMENT_TONE[insights.sentiment] }}
+            >
+              {insights.sentiment}
+            </span>
+            <span className="ci-reason">{insights.sentiment_reason}</span>
+            {delta !== 0 && (
+              <span
+                className="ci-delta"
+                style={{ color: delta > 0 ? "var(--good)" : "var(--bad)" }}
+              >
+                {delta > 0 ? (
+                  <ArrowUpRight size={12} />
+                ) : (
+                  <ArrowDownRight size={12} />
+                )}
+                health {delta > 0 ? "+" : ""}
+                {delta}
+              </span>
+            )}
+          </div>
+
+          {insights.summary && <p className="ci-summary">{insights.summary}</p>}
+
+          {insights.risk_signals.length > 0 && (
+            <div className="ci-block">
+              <div className="ci-block-title" style={{ color: "var(--bad)" }}>
+                Risk signals
+              </div>
+              <ul>
+                {insights.risk_signals.map((r, i) => (
+                  <li key={i}>{r}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {insights.opportunities.length > 0 && (
+            <div className="ci-block">
+              <div className="ci-block-title" style={{ color: "var(--good)" }}>
+                Opportunities
+              </div>
+              <ul>
+                {insights.opportunities.map((o, i) => (
+                  <li key={i}>{o}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {insights.next_steps.length > 0 && (
+            <div className="ci-block">
+              <div className="ci-block-title" style={{ color: "var(--accent)" }}>
+                Next steps
+              </div>
+              <ul>
+                {insights.next_steps.map((n, i) => (
+                  <li key={i}>{n}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function AccountDrawer({
   account,
   onClose,
@@ -69,9 +217,10 @@ export default function AccountDrawer({
   account: Account;
   onClose: () => void;
 }) {
-  const drivers = healthDrivers(account);
+  const { today } = useDashboard();
+  const drivers = healthDrivers(account, today);
   const activity = accountActivity(account);
-  const renewalDays = daysUntil(account.renewalDate, TODAY);
+  const renewalDays = daysUntil(account.renewalDate, today);
   const adoption = Math.round((account.seatsActive / account.seats) * 100);
 
   return (
@@ -179,6 +328,8 @@ export default function AccountDrawer({
             ))}
           </div>
         </div>
+
+        <CallIntelligence account={account} />
 
         <div className="drawer-foot">
           <button className="btn primary" style={{ flex: 1 }}>

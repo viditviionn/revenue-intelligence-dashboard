@@ -1,6 +1,6 @@
 import { ChevronRight, AlertTriangle } from "lucide-react";
 import type { Account } from "../types";
-import { accounts, TODAY } from "../data/mockData";
+import { useDashboard } from "../lib/dashboard";
 import { formatCurrency, formatPercent, daysUntil } from "../lib/format";
 
 interface Props {
@@ -8,16 +8,17 @@ interface Props {
 }
 
 /** Accounts that most need a human: weight ARR at stake by churn risk and renewal proximity. */
-function priorityScore(a: Account): number {
-  const days = Math.max(1, daysUntil(a.renewalDate, TODAY));
+function priorityScore(a: Account, today: Date): number {
+  const days = Math.max(1, daysUntil(a.renewalDate, today));
   const renewalPressure = days <= 45 ? 1.6 : days <= 90 ? 1.2 : 1;
   return a.arr * a.churnRisk * renewalPressure;
 }
 
 export default function NeedsAttention({ onOpenAccount }: Props) {
+  const { accounts, today: TODAY } = useDashboard();
   const top = [...accounts]
     .filter((a) => a.health !== "healthy")
-    .sort((b, c) => priorityScore(c) - priorityScore(b))
+    .sort((b, c) => priorityScore(c, TODAY) - priorityScore(b, TODAY))
     .slice(0, 5);
 
   const atRisk = accounts.filter((a) => a.health === "at_risk");

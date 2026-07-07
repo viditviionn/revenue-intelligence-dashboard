@@ -10,7 +10,7 @@ import {
   X,
 } from "lucide-react";
 import type { AgentWorkflow, WorkflowKind, WorkflowStatus } from "../types";
-import { workflows as seedWorkflows } from "../data/mockData";
+import { useDashboard } from "../lib/dashboard";
 import { formatCurrency, formatPercent } from "../lib/format";
 
 const KIND_META: Record<
@@ -156,7 +156,8 @@ function WorkflowCard({ wf, onApprove, onDismiss }: CardProps) {
 }
 
 export default function AgentWorkflowPanel() {
-  const [items, setItems] = useState<AgentWorkflow[]>(seedWorkflows);
+  const { workflows } = useDashboard();
+  const [items, setItems] = useState<AgentWorkflow[]>(workflows);
   const [toast, setToast] = useState<string | null>(null);
 
   function flash(message: string) {
