@@ -959,6 +959,23 @@ tbody td.num {
   border: 5px solid transparent;
   border-top-color: var(--border-strong);
 }
+.info-calc-label {
+  display: block;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border-strong);
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-faint);
+}
+.info-calc {
+  display: block;
+  margin-top: 3px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
 .info-tip:hover .info-bubble,
 .info-tip:focus-visible .info-bubble {
   opacity: 1;

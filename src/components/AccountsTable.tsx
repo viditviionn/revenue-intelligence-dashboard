@@ -9,7 +9,7 @@ import {
 } from "../lib/format";
 import { useDashboard } from "../lib/dashboard";
 import InfoTip from "./InfoTip";
-import { COLUMN_TIP } from "../lib/glossary";
+import { COLUMN_TIP, COLUMN_CALC } from "../lib/glossary";
 
 type SortKey =
   | "name"
@@ -107,7 +107,9 @@ export default function AccountsTable({ accounts, selectedId, onSelect }: Props)
       onClick={() => toggleSort(key)}
     >
       {label}
-      {COLUMN_TIP[label] && <InfoTip text={COLUMN_TIP[label]} />}
+      {COLUMN_TIP[label] && (
+        <InfoTip text={COLUMN_TIP[label]} calc={COLUMN_CALC[label]} />
+      )}
       {sortKey === key &&
         (asc ? (
           <ArrowUp size={12} className="arrow" />
@@ -151,7 +153,7 @@ export default function AccountsTable({ accounts, selectedId, onSelect }: Props)
               {header("name", "Account")}
               <th>
                 Segment
-                <InfoTip text={COLUMN_TIP.Segment} />
+                <InfoTip text={COLUMN_TIP.Segment} calc={COLUMN_CALC.Segment} />
               </th>
               <th>
                 Stage

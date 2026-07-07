@@ -24,3 +24,29 @@ export const COLUMN_TIP: Record<string, string> = {
   Usage: "A 0–100 index of product engagement — logins, active features, and seat activation.",
   Renewal: "Days until the next contract renewal. Amber within 45 days, red within 14.",
 };
+
+// How each field is actually computed by the backend — shown under the
+// definition in the same tooltip. Names the source subsystem for each field.
+export const KPI_CALC: Record<string, string> = {
+  "Annual Recurring Revenue":
+    "Σ ARR across all active accounts. The Δ compares this quarter's bookings with last quarter's.",
+  "Net Revenue Retention":
+    "ARR-weighted mean of per-account NRR: Σ(NRR × ARR) ÷ Σ ARR.",
+  "Gross Churn (TTM)":
+    "Book-wide lost-deal ratio: lost ÷ (won + lost). Δ is the quarter-over-quarter change in that rate.",
+  "Active Accounts": "Count of accounts with an active subscription.",
+};
+
+export const COLUMN_CALC: Record<string, string> = {
+  Segment:
+    "Bucketed from employee count: <500 = SMB, 500–5,000 = Mid-Market, >5,000 = Enterprise.",
+  ARR: "Sum of the account's won-deal value (CRM).",
+  NRR: "Current MRR ÷ MRR twelve months ago (billing system).",
+  Health:
+    "0–100 composite of usage (product), NPS/tickets (support), NRR/churn — band ≥75 healthy, 55–74 watch, <55 at risk.",
+  "Churn risk":
+    "The account's own lost-deal ratio: lost ÷ (won + lost) deals (CRM).",
+  Usage:
+    "Product-analytics index: 50% active-users ÷ seats, 30% feature breadth, 20% login frequency.",
+  Renewal: "Contract start + term, minus today (billing system).",
+};
