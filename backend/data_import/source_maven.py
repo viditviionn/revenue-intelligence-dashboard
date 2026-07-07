@@ -1,23 +1,22 @@
-"""Maven Analytics 'CRM Sales Opportunities' → normalized Account/Deal rows.
+"""CRM (Maven) source — the spine that joins every subsystem into accounts/deals.
 
-Reads the four Maven CSVs in ``data_import/maven/`` and maps them onto the
-project's schema. Fields fall into two buckets:
+Reads the Maven CSVs (the CRM system of record) and joins them against the other
+subsystem exports (billing, product analytics, support, deal hygiene — see
+:mod:`subsystems`), then computes composite fields via :mod:`derive`. Nothing is
+synthesized at read time: every field is either a real column or a derivation.
 
-  REAL (from Maven):
-    accounts → name, segment (bucketed from employees), owner (top agent),
-               arr (sum of the account's Won close_value)
-    deals    → name, account, owner (sales_agent), amount, stage
-
-  REAL (from IBM Telco churn dataset — see :mod:`source_telco`):
-    accounts → churn_risk (grounded in real contract-level churn rates)
-
-  SYNTHESIZED (neither dataset has such a column — see :mod:`synth`):
-    accounts → health_score, usage, nrr, expansion_potential, seats,
-               seats_active, renewal_date, last_touch, lifecycle stage
-    deals    → age hygiene flags, days_to_close, last_activity_days, etc.
+  CRM (Maven):        name, segment, owner, arr (Σ Won close_value),
+                      churn_risk (Won/Lost ratio), expansion_potential (open $),
+                      deal name/account/amount/stage, KPI deltas
+  Billing:            seats, renewal_date, nrr, contract term, lifecycle tenure
+  Product analytics:  usage (derived index), seats_active
+  Support:            last_touch, nps/tickets (feed health + signals)
+  CRM deal hygiene:   days_to_close, last_activity, next_step, competitor,
+                      multithreaded, pushed_count
+  Derive layer:       health_score, nrr, usage index, lifecycle stage
 
 Only *open* opportunities (Engaging / Prospecting) become deals; Won/Lost are
-closed history and are used only to derive each account's booked ARR.
+closed history, used for ARR, churn, and the KPI deltas.
 """
 from __future__ import annotations
 
@@ -26,7 +25,7 @@ import collections
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import source_telco as telco, synth
+from . import derive, subsystems
 
 _DIR = Path(__file__).resolve().parent / "maven"
 
@@ -65,13 +64,16 @@ def load(today: date, deals_limit: int = 60) -> tuple[list[dict], list[dict], di
     pipeline = _read("sales_pipeline.csv")
     products = {p["product"]: _to_int(p["sales_price"]) for p in _read("products.csv")}
 
-    # Per-account rollups: booked ARR (Σ Won close_value) and the account's
-    # primary owner. Churn no longer comes from Maven — it's attached from the
-    # real IBM Telco churn dataset (see source_telco). Per-quarter Won/Lost
-    # tallies still drive the KPI deltas.
+    # Per-account rollups: booked ARR (Σ Won close_value), primary owner, and the
+    # Won/Lost *counts* that drive churn (Maven marks Lost deals close_value = 0,
+    # so churn is count-based — the literal won/lost ratio). Book-wide + per-
+    # quarter tallies feed the KPI values and their deltas.
     won_value: dict[str, int] = collections.defaultdict(int)
+    won_cnt: dict[str, int] = collections.defaultdict(int)
+    lost_cnt: dict[str, int] = collections.defaultdict(int)
     agent_counts: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
 
+    g_won_cnt = g_lost_cnt = 0  # book-wide (incl. deals with no account)
     q_won_cnt: dict[tuple, int] = collections.defaultdict(int)
     q_lost_cnt: dict[tuple, int] = collections.defaultdict(int)
     q_won_val: dict[tuple, int] = collections.defaultdict(int)
@@ -87,48 +89,85 @@ def load(today: date, deals_limit: int = 60) -> tuple[list[dict], list[dict], di
         if acct and r["sales_agent"]:
             agent_counts[acct][r["sales_agent"]] += 1
         if stage == "Won":
+            g_won_cnt += 1
             if acct:
                 won_value[acct] += _to_int(r["close_value"])
+                won_cnt[acct] += 1
             if r["close_date"]:
                 q = _quarter(r["close_date"])
                 q_won_cnt[q] += 1
                 q_won_val[q] += _to_int(r["close_value"])
                 if acct:
                     q_won_accts[q].add(acct)
-        elif stage == "Lost" and r["close_date"]:
-            q_lost_cnt[_quarter(r["close_date"])] += 1
+        elif stage == "Lost":
+            g_lost_cnt += 1
+            if acct:
+                lost_cnt[acct] += 1
+            if r["close_date"]:
+                q_lost_cnt[_quarter(r["close_date"])] += 1
 
-    # --- Accounts ------------------------------------------------------------
+    def _account_churn(name: str) -> float | None:
+        """Real churn signal: share of the account's closed deals that were lost."""
+        w, lo = won_cnt.get(name, 0), lost_cnt.get(name, 0)
+        if w + lo == 0:
+            return None  # no closed history → fall back to synthesized value
+        return round(min(0.90, max(0.03, lo / (w + lo))), 2)
+
+    # --- Subsystem joins -----------------------------------------------------
+    billing = subsystems.billing_by_account()      # Billing / Subscription
+    product = subsystems.product_by_account()       # Product analytics
+    support = subsystems.support_by_account()        # Support / Success
+    signals = subsystems.deal_signals_by_opp()        # CRM deal hygiene
+
+    open_ops = [r for r in pipeline if r["deal_stage"] in _OPEN_STAGE_MAP]
+
+    # Expansion potential = $ of the account's open opportunities (CRM pipeline).
+    exp_by_account: dict[str, int] = collections.defaultdict(int)
+    for r in open_ops:
+        if r["account"]:
+            exp_by_account[r["account"]] += _to_int(r["close_value"]) or products.get(r["product"], 1_000)
+
+    # --- Accounts (join CRM + billing + product + support, then derive) ------
     accounts: list[dict] = []
     seg_by_account: dict[str, str] = {}
-    owner_by_account: dict[str, str] = {}
     for a in sorted(accounts_raw, key=lambda x: x["account"]):
         name = a["account"]
-        employees = _to_int(a["employees"])
-        segment = _segment(employees)
+        segment = _segment(_to_int(a["employees"]))
+        seg_by_account[name] = segment
         owner = (agent_counts[name].most_common(1)[0][0]
                  if agent_counts.get(name) else "Unassigned")
-        arr = won_value.get(name) or synth.rng("arr", name).randint(18_000, 90_000)
 
-        seg_by_account[name] = segment
-        owner_by_account[name] = owner
+        b, p, s = billing.get(name), product.get(name), support.get(name)
+        churn = _account_churn(name)                      # CRM Won/Lost ratio
+        churn = churn if churn is not None else 0.10
+        arr = won_value.get(name) or (b["mrr"] * 12 if b else 0)  # CRM bookings, else billing MRR
 
-        signals = synth.account_signals(name, arr, employees)
-        signals["churn_risk"] = telco.churn_for(name)  # real churn from IBM Telco dataset
-        dates = synth.account_dates(name, today)
+        usage = derive.usage_index(p, b) if p else 0
+        nrr = derive.nrr(b)
+        renewal = derive.renewal_date(b, today)
+        renewal_in_days = (date.fromisoformat(renewal) - today).days
+        exp = exp_by_account.get(name, 0)
+        health = derive.health_score(usage, s["nps"] if s else 5, nrr, churn, s)
+        tenure_days = (today - date.fromisoformat(b["contract_start"])).days if b else 0
+
         accounts.append({
             "name": name,
             "segment": segment,
-            "stage": synth.account_stage(name),
+            "stage": derive.lifecycle_stage(tenure_days, usage, renewal_in_days, exp),
             "owner": owner,
             "arr": arr,
-            **signals,
-            **dates,
+            "nrr": nrr,
+            "health_score": health,
+            "churn_risk": churn,
+            "expansion_potential": exp,
+            "usage": usage,
+            "seats": b["seats_licensed"] if b else 0,
+            "seats_active": p["seats_active"] if p else 0,
+            "renewal_date": renewal,
+            "last_touch": s["last_touch_date"] if s else today.isoformat(),
         })
 
-    # --- Deals (open opportunities only) -------------------------------------
-    open_ops = [r for r in pipeline if r["deal_stage"] in _OPEN_STAGE_MAP]
-
+    # --- Deals (open opportunities; join CRM + deal-signals, then derive) ----
     # Compress the 2016–2017 engage-date range into [_AGE_MIN, _AGE_MAX] days so
     # the newest opportunity looks like it landed ~today.
     _engage = [date.fromisoformat(r["engage_date"]) for r in open_ops if r["engage_date"]]
@@ -140,32 +179,26 @@ def load(today: date, deals_limit: int = 60) -> tuple[list[dict], list[dict], di
             # frac: 1.0 = newest engage date, 0.0 = oldest.
             frac = (date.fromisoformat(r["engage_date"]) - (_newest - timedelta(days=_span))).days / _span
             base = _AGE_MAX_DAYS - frac * (_AGE_MAX_DAYS - _AGE_MIN_DAYS)
-            jitter = synth.rng("agej", r["opportunity_id"]).randint(-2, 2)
-            return int(max(_AGE_MIN_DAYS, min(_AGE_MAX_DAYS, round(base + jitter))))
-        return synth.rng("age", r["opportunity_id"]).randint(_AGE_MIN_DAYS, _AGE_MAX_DAYS)
+            return int(max(_AGE_MIN_DAYS, min(_AGE_MAX_DAYS, round(base))))
+        # Prospecting rows carry no engage_date; place them in the recent window.
+        return _AGE_MIN_DAYS + (int(r["opportunity_id"], 36) % (_AGE_MAX_DAYS - _AGE_MIN_DAYS))
 
     deals: list[dict] = []
     for r in open_ops:
         acct = r["account"] or None
-        product = r["product"]
         stage = _OPEN_STAGE_MAP[r["deal_stage"]]
-        amount = _to_int(r["close_value"]) or products.get(product, 1_000)
-
-        age_days = _age_days_for(r)
-
-        segment = seg_by_account.get(acct, "Mid-Market") if acct else \
-            synth.rng("seg", r["opportunity_id"]).choice(["SMB", "Mid-Market", "Enterprise"])
-
-        hygiene = synth.deal_hygiene(r["opportunity_id"], stage)
+        amount = _to_int(r["close_value"]) or products.get(r["product"], 1_000)
+        segment = seg_by_account.get(acct, "Mid-Market")
+        hygiene = derive.deal_hygiene(signals.get(r["opportunity_id"]), today)
         deals.append({
-            "name": f"{acct or 'New opportunity'} — {product}",
+            "name": f"{acct or 'New opportunity'} — {r['product']}",
             "account": acct,
             "type": "expansion" if acct else "new_business",
             "segment": segment,
             "owner": r["sales_agent"] or "Unassigned",
             "amount": amount,
             "stage": stage,
-            "age_days": max(1, age_days),
+            "age_days": max(1, _age_days_for(r)),
             **hygiene,
         })
 
@@ -175,9 +208,9 @@ def load(today: date, deals_limit: int = 60) -> tuple[list[dict], list[dict], di
         deals = deals[:deals_limit]
 
     # --- Headline KPI value + deltas ----------------------------------------
-    # Gross churn value = real overall churn rate from the IBM Telco dataset.
+    # Gross churn value = book-wide loss rate (the won/lost ratio, by deal count).
     # Deltas below are the quarter-over-quarter trend from Maven's Won/Lost history.
-    gross_churn_value = telco.overall_rate()
+    gross_churn_value = round(g_lost_cnt / (g_won_cnt + g_lost_cnt), 3) if (g_won_cnt + g_lost_cnt) else 0.0
 
     # Deltas: compare the two most recent quarters that have closed deals.
     quarters = sorted(set(q_won_cnt) | set(q_lost_cnt))

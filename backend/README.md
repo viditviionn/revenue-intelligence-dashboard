@@ -56,31 +56,42 @@ python -m data_import.run --source maven                 # top 60 open deals
 python -m data_import.run --source maven --deals-limit 0 # all open deals
 ```
 
-- `source_maven.py` — [Maven Analytics CRM Sales Opportunities](https://mavenanalytics.io/data-playground/crm-sales-opportunities)
-  CSVs (in `data_import/maven/`). Deal facts are real; the SaaS relationship
-  signals (health/usage/seats/renewals) Maven doesn't carry are synthesized
-  deterministically in `synth.py`. 2016–2017 deal dates are compressed into a
-  recent window so the pipeline looks live.
-- `source_telco.py` — [IBM Telco Customer Churn](https://raw.githubusercontent.com/IBM/telco-customer-churn-on-icp4d/master/data/Telco-Customer-Churn.csv)
-  (in `data_import/telco/`). Supplies the real `churn_risk` attached to each
-  account by `source_maven` (it's a helper, not a standalone `--source`).
+- `source_maven.py` — the **CRM** system of record ([Maven Analytics CRM Sales
+  Opportunities](https://mavenanalytics.io/data-playground/crm-sales-opportunities),
+  in `data_import/maven/`). It's the spine: it joins the other subsystem exports
+  and derives every field, so nothing is synthesized at read time.
 - `source_ghl.py` — GoHighLevel API v2 stub (endpoints + field mapping ready;
   set `GHL_API_TOKEN` + `GHL_LOCATION_ID` and fill in the HTTP calls to enable).
 
+**Subsystems.** A real revenue stack pulls fields from several systems of record,
+not just the CRM. We model each as one CSV export in `data_import/subsystems/`,
+keyed by `account` (or `opportunity_id`) so the importer does real joins:
+
+| Subsystem | CSV | Fields it grounds |
+|---|---|---|
+| CRM | `maven/` | name, owner, ARR, churn (Won/Lost), expansion_potential, deals |
+| Billing / Subscription | `billing.csv` | seats, renewal_date, NRR, contract term, tenure |
+| Product analytics | `product_usage.csv` | usage index (derived), seats_active |
+| Support / Success | `support.csv` | last_touch, NPS/tickets → health + signals |
+| CRM deal hygiene | `deal_signals.csv` | days_to_close, last_activity, next_step, competitor, multithreaded, pushed_count |
+
+`subsystems.py` reads them; `derive.py` computes the composites (usage index,
+NRR, `health_score`, lifecycle stage) from the joins — the "warehouse" layer.
+The four non-CRM CSVs are *generated* (keyed to Maven's accounts/opps) by
+`gen_subsystems.py` so they behave like real exports — joinable, inspectable,
+hand-editable. Regenerate with `python -m data_import.gen_subsystems`.
+
 On import, `accounts` and `deals` are replaced and the **headline KPIs are
 recomputed** from the real data: ARR (Σ account ARR), Active Accounts (count),
-NRR (ARR-weighted), and Gross Churn (the real overall churn rate from the IBM
-Telco dataset, 26.5%). The KPI **deltas** are real quarter-over-quarter movement
-from Maven's Won/Lost close dates (latest two quarters). Forecast/glossary/
-workflows keep their seeded values.
+NRR (ARR-weighted), and Gross Churn (book-wide Won/Lost ratio — Maven marks Lost
+deals with `close_value = 0`, so churn is count-based). The KPI **deltas** are
+real quarter-over-quarter movement from Maven's Won/Lost close dates (latest two
+quarters). Forecast/glossary/workflows keep their seeded values.
 
-Churn is real: per-account `churn_risk` is grounded in the **IBM Telco Customer
-Churn** dataset (`data_import/telco/`). Each account is assigned a Contract-type
-bucket — Month-to-month / One year / Two year — weighted by the dataset's real
-customer mix, and takes that bucket's observed churn rate (42.7% / 11.3% / 2.8%)
-plus small jitter. The resulting book mirrors real proportions (~55% high-churn).
-See `source_telco.py`. Contract-level rates top out ~0.43, so the risk model's
-`>= 0.50` "high churn" rules stay quiet — faithful to the real data.
+Churn is derived from Maven: per-account `churn_risk` is the account's own
+Won/Lost ratio (`lost / (won + lost)` deals). Real loss rates top out ~0.47, so
+the risk model's `>= 0.50` "high churn" rules fire rarely on this dataset —
+faithful to the data.
 
 ## Notes
 - `app/seed.py` holds the canonical seed; `atlas.db` is the runtime store.
