@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Atlas · Product & Technical Documentation</title>
+<style>
+  :root{
+    --bg:#0b0e14;--bg-elev:#11151f;--panel:#151a26;--panel-2:#1a2030;
+    --border:#232a3a;--border-strong:#2e3650;--text:#e6e9f2;--text-dim:#9aa3b8;
+    --text-faint:#6b7384;--brand:#6366f1;--brand-soft:rgba(99,102,241,.14);
+    --accent:#22d3ee;--good:#34d399;--warn:#fbbf24;--bad:#f87171;--violet:#a78bfa;
+    --radius:14px;--mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{
+    background:radial-gradient(1200px 600px at 80% -10%,#161b2b 0%,var(--bg) 55%);
+    color:var(--text);font:15px/1.62 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:#a9b0ff;text-decoration:none;}
+  a:hover{text-decoration:underline;}
+  .wrap{display:grid;grid-template-columns:264px 1fr;max-width:1280px;margin:0 auto;min-height:100vh;}
+  /* Sidebar */
+  aside{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;
+    border-right:1px solid var(--border);padding:22px 16px;background:var(--bg-elev);}
+  .brand{display:flex;align-items:center;gap:11px;padding:4px 8px 18px;}
+  .mark{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--brand),#8b5cf6);
+    display:grid;place-items:center;color:#fff;font-weight:800;flex:none;}
+  .brand b{font-size:15px;letter-spacing:-.02em;}
+  .brand small{display:block;color:var(--text-faint);font-size:11px;}
+  nav a{display:block;color:var(--text-dim);padding:6px 10px;border-radius:8px;font-size:13.5px;}
+  nav a:hover{background:var(--panel);color:var(--text);text-decoration:none;}
+  nav .grp{color:var(--text-faint);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;padding:14px 10px 5px;}
+  /* Content */
+  main{padding:40px 48px 90px;min-width:0;}
+  h1{font-size:30px;letter-spacing:-.02em;margin:0 0 6px;}
+  .lede{color:var(--text-dim);font-size:16px;max-width:70ch;margin:0 0 10px;}
+  h2{font-size:21px;letter-spacing:-.01em;margin:44px 0 12px;padding-top:12px;border-top:1px solid var(--border);}
+  h3{font-size:16px;margin:26px 0 8px;color:#cdd3e6;}
+  p{max-width:74ch;}
+  section:first-of-type h2{border-top:0;}
+  code{font-family:var(--mono);font-size:.87em;background:var(--panel-2);padding:1.5px 6px;border-radius:6px;color:#e6e9f2;}
+  pre{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px 18px;overflow:auto;
+    font-family:var(--mono);font-size:12.5px;line-height:1.55;color:#cfd6ea;}
+  pre code{background:none;padding:0;}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin:12px 0;}
+  th,td{text-align:left;padding:8px 11px;border-bottom:1px solid var(--border);vertical-align:top;}
+  th{color:var(--text-faint);text-transform:uppercase;letter-spacing:.04em;font-size:10.5px;}
+  td code{font-size:12px;}
+  ul{max-width:74ch;padding-left:20px;}
+  li{margin:4px 0;}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;margin:14px 0;}
+  .tag{display:inline-block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;
+    padding:1px 8px;border:1px solid;border-radius:20px;}
+  .t-crm{color:var(--brand);border-color:var(--brand);}
+  .t-bill{color:var(--good);border-color:var(--good);}
+  .t-prod{color:var(--accent);border-color:var(--accent);}
+  .t-sup{color:var(--warn);border-color:var(--warn);}
+  .t-der{color:var(--violet);border-color:var(--violet);}
+  .pill{display:inline-block;font:600 11px var(--mono);padding:2px 8px;border-radius:6px;background:var(--brand-soft);color:#c7caff;}
+  .method-get{color:var(--good);} .method-post{color:var(--warn);}
+  .note{border-left:3px solid var(--brand);background:var(--brand-soft);padding:10px 14px;border-radius:0 10px 10px 0;margin:14px 0;max-width:74ch;}
+  footer{color:var(--text-faint);font-size:12.5px;margin-top:50px;padding-top:16px;border-top:1px solid var(--border);}
+  @media(max-width:860px){.wrap{grid-template-columns:1fr;}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--border);}main{padding:28px 20px 70px;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <div class="brand"><div class="mark">A</div><div><b>Atlas</b><small>Product & Tech Docs</small></div></div>
+    <nav>
+      <div class="grp">Product</div>
+      <a href="#overview">Overview</a>
+      <a href="#requirements">Requirements</a>
+      <a href="#flows">User & Data Flows</a>
+      <div class="grp">Engineering</div>
+      <a href="#architecture">Architecture</a>
+      <a href="#datamodel">Data Model & Subsystems</a>
+      <a href="#pipeline">Data Pipeline</a>
+      <a href="#auth">Authentication</a>
+      <a href="#api">API Reference</a>
+      <a href="#deployment">Deployment</a>
+      <a href="#stack">Tech Stack</a>
+    </nav>
+  </aside>
+
+  <main>
+    <h1>Atlas — Revenue Intelligence</h1>
+    <p class="lede">A revenue-intelligence dashboard for mid-market RevOps teams, plus an operator surface for reviewing AI agent workflows, and an AI analyst grounded in the same data. This document covers the product requirements, system architecture, data design, flows, and API.</p>
+    <p style="color:var(--text-faint);font-size:13px;">Live: <a href="https://dashboard.datallmai.com">dashboard.datallmai.com</a> · Repo: <code>revenue-intelligence-dashboard</code></p>
+
+    <section id="overview">
+      <h2>1 · Overview</h2>
+      <p>Atlas mirrors the two surfaces a RevOps operator lives in — a metrics-and-accounts <b>dashboard</b>, and an <b>agent action queue</b> they approve or dismiss — plus an <b>AI analyst</b> that narrates the numbers and answers questions, grounded in the exact data the dashboard renders.</p>
+      <div class="card">
+        <b>Three surfaces</b>
+        <ul>
+          <li><b>Dashboard</b> — KPIs, MRR movement, pipeline, accounts, deals, sentiment, signal feed, forecasting, and a raw-data / data-dictionary screen.</li>
+          <li><b>Agent workflows</b> — a human-in-the-loop queue of AI-recommended plays (churn-save, expansion, renewal prep, onboarding). The UI is the review & approval surface, not an autonomous executor.</li>
+          <li><b>AI assistant</b> — a streamed executive briefing, grounded Q&A ("Ask Atlas"), and per-field explanations, all constrained to a factual snapshot of the dashboard.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="requirements">
+      <h2>2 · Requirements</h2>
+      <h3>Functional</h3>
+      <table>
+        <tr><th>Area</th><th>Requirement</th></tr>
+        <tr><td>KPI strip</td><td>ARR, NRR, gross churn, active accounts — each with sparkline and direction-aware deltas (down is good for churn).</td></tr>
+        <tr><td>MRR movement</td><td>Composed bar + line chart of new/expansion vs net MRR.</td></tr>
+        <tr><td>Pipeline</td><td>Weighted funnel by stage.</td></tr>
+        <tr><td>Accounts</td><td>Sortable / filterable / searchable table; health, churn, usage, renewal rendered as inline visual cells.</td></tr>
+        <tr><td>Deal Inspector</td><td>Open opportunities with a deterministic risk score + factors; AI per-deal assessment.</td></tr>
+        <tr><td>Sentiment</td><td>Comms-sentiment trajectory with leading-indicator early warnings.</td></tr>
+        <tr><td>Signal feed</td><td>Unified, polarity-coded stream of account signals.</td></tr>
+        <tr><td>Agent workflows</td><td>Reasoning trace, confidence, ARR impact, recommended action; approve / dismiss.</td></tr>
+        <tr><td>AI assistant</td><td>Streamed narrative, grounded Q&A, anomaly recommendations — answer only from the snapshot.</td></tr>
+        <tr><td>Raw data</td><td>Underlying Accounts/Deals tables + a per-column data dictionary naming each column's source subsystem.</td></tr>
+        <tr><td>Auth</td><td>Supabase email-OTP sign-up, password login, protected routes.</td></tr>
+      </table>
+      <h3>Non-functional</h3>
+      <ul>
+        <li><b>Grounded AI</b> — every AI answer is constrained to a factual snapshot; the model may not invent figures.</li>
+        <li><b>Reproducible data</b> — the dataset is deterministic (seeded); regenerating yields identical values.</li>
+        <li><b>Database-agnostic</b> — runs on SQLite by default; a single <code>DATABASE_URL</code> switches to Postgres / Supabase, no code change.</li>
+        <li><b>Current-looking</b> — the reference "today" is dynamic; renewals and activity always read as current.</li>
+        <li><b>Streaming</b> — AI endpoints stream as Server-Sent Events.</li>
+        <li><b>Strict typing</b> — React 18 + TypeScript strict on the frontend; Pydantic on the backend.</li>
+      </ul>
+    </section>
+
+    <section id="flows">
+      <h2>3 · User & Data Flows</h2>
+      <h3>Auth → dashboard (user)</h3>
+      <pre>Visit /  ──▶  RequireAuth guard
+              │ no session
+              ▼
+         /login  ──signInWithPassword──▶  Supabase Auth (GoTrue)
+              │ session (JWT, persisted + auto-refreshed)
+              ▼
+        DashboardShell  ──▶  Overview / Accounts / Deals / … / Raw Data</pre>
+      <h3>Request → render (data)</h3>
+      <pre>Frontend  ──fetch /api/dashboard──▶  nginx  ──▶  FastAPI (:8011)
+                                                   │
+                                        SQLAlchemy query layer
+                                                   │
+                                          SQLite / Supabase Postgres
+   AI:  POST /api/ask ──▶ build grounded snapshot ──▶ LLM ──SSE──▶ stream</pre>
+    </section>
+
+    <section id="architecture">
+      <h2>4 · Architecture</h2>
+      <pre>┌─────────────────────────────────────────────────────────────┐
+│  Browser (SPA)   React 18 + TS · react-router · Supabase-js  │
+│  Overview · Accounts · Deals · Sentiment · Signals · Raw Data │
+└───────────────┬──────────────────────────┬──────────────────┘
+        /api/*  │ (same-origin)             │ /auth/*
+                ▼                           ▼
+        ┌───────────────┐          ┌──────────────────┐
+        │  nginx (SSL)  │          │ Supabase (GoTrue) │  auth
+        └───────┬───────┘          └──────────────────┘
+                ▼
+        ┌────────────────────┐   FastAPI · systemd: dashboard-api
+        │  FastAPI  :8011     │   ai.py (LLM, SSE) · analytics.py
+        │  app.data (queries) │
+        └─────────┬──────────┘
+                  ▼
+        ┌──────────────────────────┐
+        │  SQL DB (DATABASE_URL)    │  SQLite  ·or·  Supabase Postgres
+        │  accounts · deals · kpis  │
+        └──────────────────────────┘
+                  ▲  (build-time, offline)
+        ┌─────────┴───────────────────────────────────┐
+        │  Importer: join subsystem CSVs → derive → DB │
+        └──────────────────────────────────────────────┘</pre>
+      <p>The frontend is a static SPA served by nginx; <code>/api/*</code> is reverse-proxied to a FastAPI process managed by systemd; auth calls go to a self-hosted Supabase. The dataset is produced offline by an importer that joins per-subsystem CSVs and derives composite fields, then writes to the database the API reads.</p>
+    </section>
+
+    <section id="datamodel">
+      <h2>5 · Data Model & Subsystems</h2>
+      <p>Every dashboard field is either a real column from a system of record or a value derived from joins — nothing is fabricated at read time. Each subsystem is modelled as one CSV export, keyed for joins.</p>
+      <table>
+        <tr><th>Subsystem</th><th>Key</th><th>Provides</th></tr>
+        <tr><td><span class="tag t-crm">CRM</span> Maven</td><td>account / opportunity</td><td>name, owner, ARR, churn (Won/Lost), expansion_potential, deals, KPI deltas</td></tr>
+        <tr><td><span class="tag t-bill">Billing</span></td><td>account</td><td>seats, renewal_date, NRR, contract term, tenure</td></tr>
+        <tr><td><span class="tag t-prod">Product</span></td><td>account</td><td>usage index (derived), seats_active</td></tr>
+        <tr><td><span class="tag t-sup">Support</span></td><td>account</td><td>last_touch, NPS, tickets → health & signals</td></tr>
+        <tr><td><span class="tag t-crm">CRM</span> deal hygiene</td><td>opportunity_id</td><td>days_to_close, last_activity, next_step, competitor, multithreaded, pushed_count</td></tr>
+        <tr><td><span class="tag t-der">Derive</span> (code)</td><td>—</td><td>health_score, NRR, usage index, lifecycle stage, deal risk</td></tr>
+      </table>
+      <h3>Core tables (ORM)</h3>
+      <p><code>accounts</code>, <code>deals</code>, <code>kpis</code>, <code>mrr_trend</code>, <code>pipeline</code>, <code>forecast</code>, <code>scenarios</code>, <code>workflows</code> (steps as JSON), <code>glossary</code>. Date-relative fields (<code>health</code> band, <code>renewal_in_days</code>) are computed at query time against a dynamic "today", not stored.</p>
+      <div class="note">The full per-column data dictionary is available in-app on the <b>Raw Data</b> screen, with source-subsystem badges per column.</div>
+    </section>
+
+    <section id="pipeline">
+      <h2>6 · Data Pipeline</h2>
+      <pre>gen_subsystems.py   ──▶  data_import/subsystems/*.csv   (billing, product, support, deal_signals)
+                              +  data_import/maven/*.csv  (CRM)
+                                        │
+                      source_maven.py (CRM spine) joins all sources
+                                        │
+                      subsystems.py (readers) + derive.py (warehouse)
+                                        │  usage, health, NRR, lifecycle, deal risk
+                                        ▼
+                      loader.py  ──▶  accounts + deals + recomputed KPIs  ──▶  DB</pre>
+      <ul>
+        <li><b>Real vs derived:</b> deal facts and ARR/churn come straight from the Maven CRM; billing/product/support values come from their CSVs; composites are computed in <code>derive.py</code>.</li>
+        <li><b>KPIs</b> are recomputed on import (ARR = Σ account ARR; NRR = ARR-weighted; gross churn = Won/Lost ratio) with real quarter-over-quarter deltas from CRM close dates.</li>
+        <li><b>Dates</b> — 2016–2017 CRM deal dates are compressed into a recent window so the pipeline reads as live.</li>
+      </ul>
+      <p>Run: <code>python -m data_import.run --source maven</code></p>
+    </section>
+
+    <section id="auth">
+      <h2>7 · Authentication</h2>
+      <ul>
+        <li><b>Provider:</b> self-hosted Supabase (GoTrue). The frontend uses <code>@supabase/supabase-js</code> with a public anon key baked at build time.</li>
+        <li><b>Flows:</b> sign-up → email-OTP verification → login; login is email + password (<code>signInWithPassword</code>); plus forgot / reset password.</li>
+        <li><b>Session:</b> persisted to localStorage, access token auto-refreshed; PKCE flow; redirect tokens parsed then stripped from the URL.</li>
+        <li><b>Route protection:</b> <code>RequireAuth</code> gates the dashboard; <code>RedirectIfAuthed</code> bounces signed-in users away from auth screens.</li>
+      </ul>
+      <p>Env: <code>VITE_SUPABASE_URL</code>, <code>VITE_SUPABASE_ANON_KEY</code> (build-time).</p>
+    </section>
+
+    <section id="api">
+      <h2>8 · API Reference</h2>
+      <p>Base path <code>/api</code>. JSON unless noted; AI endpoints stream Server-Sent Events. The dashboard/JSON endpoints work without an AI key; only the AI endpoints require one.</p>
+      <table>
+        <tr><th>Method</th><th>Path</th><th>Purpose</th></tr>
+        <tr><td><b class="method-get">GET</b></td><td><code>/api/health</code></td><td>Liveness + whether the AI key is configured.</td></tr>
+        <tr><td><b class="method-get">GET</b></td><td><code>/api/dashboard</code></td><td>Full dataset: KPIs, MRR trend, pipeline, accounts, workflows, forecast, scenarios, glossary.</td></tr>
+        <tr><td><b class="method-get">GET</b></td><td><code>/api/glossary</code></td><td>Plain-English metric definitions.</td></tr>
+        <tr><td><b class="method-get">GET</b></td><td><code>/api/deals</code></td><td>Open deals enriched with risk score / band / factors.</td></tr>
+        <tr><td><b class="method-get">GET</b></td><td><code>/api/anomalies</code></td><td>Rule-based anomaly scan.</td></tr>
+        <tr><td><b class="method-get">GET</b></td><td><code>/api/signals</code></td><td>Cross-account signal feed.</td></tr>
+        <tr><td><b class="method-get">GET</b></td><td><code>/api/sentiment</code></td><td>Per-account comms sentiment + early warnings.</td></tr>
+        <tr><td><b class="method-post">POST</b></td><td><code>/api/narrative</code></td><td>AI executive briefing <span class="pill">SSE</span></td></tr>
+        <tr><td><b class="method-post">POST</b></td><td><code>/api/ask</code></td><td>Grounded Q&A; body <code>{question, history}</code> <span class="pill">SSE</span></td></tr>
+        <tr><td><b class="method-post">POST</b></td><td><code>/api/deals/assess</code></td><td>Assess one deal; body <code>{deal_id}</code> <span class="pill">SSE</span></td></tr>
+        <tr><td><b class="method-post">POST</b></td><td><code>/api/anomalies/recommend</code></td><td>Prioritise anomalies + recommend actions <span class="pill">SSE</span></td></tr>
+        <tr><td><b class="method-post">POST</b></td><td><code>/api/signals/brief</code></td><td>Summarise the signal feed <span class="pill">SSE</span></td></tr>
+        <tr><td><b class="method-post">POST</b></td><td><code>/api/sentiment/brief</code></td><td>Prioritise declining-sentiment accounts <span class="pill">SSE</span></td></tr>
+        <tr><td><b class="method-post">POST</b></td><td><code>/api/insights/call</code></td><td>Extract structured insights from call notes (JSON).</td></tr>
+      </table>
+    </section>
+
+    <section id="deployment">
+      <h2>9 · Deployment</h2>
+      <p>Deployed on a Hostinger VPS (Ubuntu, Docker for Supabase; native systemd for the API).</p>
+      <table>
+        <tr><th>Component</th><th>Where</th></tr>
+        <tr><td>Frontend (static build)</td><td><code>/var/www/dashboard.datallmai.com</code>, served by nginx (SSL via certbot)</td></tr>
+        <tr><td>Backend</td><td>systemd <code>dashboard-api.service</code> at <code>/opt/dashboard-api</code>, uvicorn on <code>127.0.0.1:8011</code>; nginx proxies <code>/api/</code></td></tr>
+        <tr><td>Database</td><td><code>atlas</code> DB inside self-hosted Supabase Postgres; <code>DATABASE_URL</code> in the service env</td></tr>
+        <tr><td>Auth</td><td>Supabase GoTrue, reached at <code>campus-api.datallmai.com</code></td></tr>
+        <tr><td>Docs</td><td>this site — <code>/var/www/dashboard.datallmai.com/docs</code></td></tr>
+      </table>
+      <h3>Redeploy</h3>
+      <pre># frontend
+VITE_SUPABASE_URL=… VITE_SUPABASE_ANON_KEY=… npx vite build
+rsync -az --delete dist/  host:/var/www/dashboard.datallmai.com/
+
+# backend
+rsync -az backend/app/  host:/opt/dashboard-api/app/
+systemctl restart dashboard-api.service</pre>
+    </section>
+
+    <section id="stack">
+      <h2>10 · Tech Stack</h2>
+      <ul>
+        <li><b>Frontend:</b> React 18, TypeScript (strict), Vite, react-router-dom, Recharts, framer-motion, lucide-react, hand-rolled CSS design system.</li>
+        <li><b>Backend:</b> FastAPI, uvicorn, SQLAlchemy 2, Pydantic, SSE streaming, OpenAI SDK (LLM).</li>
+        <li><b>Data:</b> SQLite (default) / PostgreSQL (Supabase); deterministic CSV-per-subsystem importer.</li>
+        <li><b>Auth:</b> Supabase (GoTrue), supabase-js.</li>
+        <li><b>Infra:</b> Hostinger VPS, nginx, systemd, certbot, Docker (Supabase).</li>
+      </ul>
+    </section>
+
+    <footer>Atlas · Revenue Intelligence — product & technical documentation. Generated from the codebase.</footer>
+  </main>
+</div>
+</body>
+</html>
