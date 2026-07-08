@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Atlas · Live Demo Walkthrough</title>
+<style>
+  :root{
+    --bg:#0b0e14;--bg-elev:#11151f;--panel:#151a26;--panel-2:#1a2030;
+    --border:#232a3a;--border-strong:#2e3650;--text:#e6e9f2;--text-dim:#9aa3b8;
+    --text-faint:#6b7384;--brand:#6366f1;--brand-soft:rgba(99,102,241,.14);
+    --accent:#22d3ee;--good:#34d399;--warn:#fbbf24;--bad:#f87171;--violet:#a78bfa;
+    --radius:14px;--mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{background:radial-gradient(1200px 600px at 80% -10%,#161b2b 0%,var(--bg) 55%);
+    color:var(--text);font:15px/1.62 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;}
+  a{color:#a9b0ff;text-decoration:none;} a:hover{text-decoration:underline;}
+  .wrap{display:grid;grid-template-columns:264px 1fr;max-width:1280px;margin:0 auto;min-height:100vh;}
+  aside{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;border-right:1px solid var(--border);padding:22px 16px;background:var(--bg-elev);}
+  .brand{display:flex;align-items:center;gap:11px;padding:4px 8px 18px;}
+  .mark{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--brand),#8b5cf6);display:grid;place-items:center;color:#fff;font-weight:800;flex:none;}
+  .brand b{font-size:15px;letter-spacing:-.02em;} .brand small{display:block;color:var(--text-faint);font-size:11px;}
+  nav a{display:block;color:var(--text-dim);padding:6px 10px;border-radius:8px;font-size:13.5px;}
+  nav a:hover{background:var(--panel);color:var(--text);text-decoration:none;}
+  nav .grp{color:var(--text-faint);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;padding:14px 10px 5px;}
+  main{padding:40px 48px 90px;min-width:0;}
+  h1{font-size:29px;letter-spacing:-.02em;margin:0 0 6px;}
+  .lede{color:var(--text-dim);font-size:16px;max-width:72ch;margin:0 0 8px;}
+  h2{font-size:19px;letter-spacing:-.01em;margin:38px 0 8px;padding-top:12px;border-top:1px solid var(--border);}
+  section:first-of-type h2{border-top:0;}
+  .step{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;margin:14px 0;}
+  .step .hd{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+  .num{width:24px;height:24px;border-radius:7px;background:var(--brand-soft);color:#c7caff;display:grid;place-items:center;font:700 12px var(--mono);flex:none;}
+  .step h3{margin:0;font-size:15.5px;}
+  .step .time{margin-left:auto;color:var(--text-faint);font:600 11px var(--mono);}
+  .lbl{display:inline-block;width:52px;color:var(--text-faint);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;vertical-align:top;}
+  .row{margin:6px 0;max-width:80ch;}
+  .row .say{color:var(--text);font-style:italic;}
+  .row .do{color:var(--text-dim);} .row .why{color:var(--violet);}
+  code{font-family:var(--mono);font-size:.86em;background:var(--panel-2);padding:1.5px 6px;border-radius:6px;color:#e6e9f2;}
+  .tip{border-left:3px solid var(--good);background:rgba(52,211,153,.10);padding:10px 14px;border-radius:0 10px 10px 0;margin:14px 0;max-width:80ch;font-size:14px;}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin:10px 0;}
+  th,td{text-align:left;padding:7px 11px;border-bottom:1px solid var(--border);}
+  th{color:var(--text-faint);text-transform:uppercase;letter-spacing:.04em;font-size:10.5px;}
+  footer{color:var(--text-faint);font-size:12.5px;margin-top:50px;padding-top:16px;border-top:1px solid var(--border);}
+  @media(max-width:860px){.wrap{grid-template-columns:1fr;}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--border);}main{padding:28px 20px 70px;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <div class="brand"><div class="mark">A</div><div><b>Atlas</b><small>Demo Walkthrough</small></div></div>
+    <nav>
+      <a href="index.html">← Product & Tech Docs</a>
+      <a href="interview.html">← Interview Guide</a>
+      <div class="grp">Run of show</div>
+      <a href="#prep">Pre-flight</a>
+      <a href="#login">1 · Sign in</a>
+      <a href="#overview">2 · Overview + AI brief</a>
+      <a href="#accounts">3 · Accounts</a>
+      <a href="#deals">4 · Deal Inspector</a>
+      <a href="#signals">5 · Sentiment & Signals</a>
+      <a href="#workflows">6 · Agent Workflows</a>
+      <a href="#raw">7 · Raw Data</a>
+      <a href="#ask">8 · Ask Atlas (finale)</a>
+      <a href="#close">Close & Q&A</a>
+    </nav>
+  </aside>
+
+  <main>
+    <h1>Live Demo Walkthrough</h1>
+    <p class="lede">A ~7-minute screen-by-screen script for demoing Atlas. Each step lists what to <b>do</b>, what to <b>say</b>, and <b>why</b> it matters. Save the AI Q&A for the finale.</p>
+
+    <section id="prep">
+      <h2>Pre-flight</h2>
+      <table>
+        <tr><th>Item</th><th>Value</th></tr>
+        <tr><td>URL</td><td><a href="https://dashboard.datallmai.com">dashboard.datallmai.com</a></td></tr>
+        <tr><td>Demo login</td><td><code>atlas-demo@datallmai.com</code> / <code>AtlasDemo!2026</code></td></tr>
+        <tr><td>Docs to keep open</td><td><a href="index.html">Product &amp; Tech Docs</a> · <a href="interview.html">Interview Guide</a></td></tr>
+        <tr><td>Total time</td><td>~7 min demo + Q&amp;A</td></tr>
+      </table>
+      <div class="tip"><b>One-line framing to open with:</b> "Atlas is a revenue-intelligence dashboard for RevOps — real CRM data joined from multiple systems, with an AI analyst that can only speak to the exact numbers on screen."</div>
+    </section>
+
+    <section id="login">
+      <h2 id="login">1 · Sign in</h2>
+      <div class="step">
+        <div class="hd"><span class="num">1</span><h3>The auth gate</h3><span class="time">~20s</span></div>
+        <div class="row"><span class="lbl">Do</span><span class="do">Land on the login screen, sign in with the demo credentials.</span></div>
+        <div class="row"><span class="lbl">Say</span><span class="say">"The whole dashboard sits behind Supabase auth — email/password now, with email-OTP sign-up and password reset."</span></div>
+        <div class="row"><span class="lbl">Why</span><span class="why">Shows the app is access-controlled and session-persistent, not an open page.</span></div>
+      </div>
+    </section>
+
+    <section id="overview">
+      <h2>2 · Overview + AI briefing</h2>
+      <div class="step">
+        <div class="hd"><span class="num">2</span><h3>KPI strip &amp; the streamed brief</h3><span class="time">~70s</span></div>
+        <div class="row"><span class="lbl">Do</span><span class="do">Point to the four KPIs (ARR, NRR, gross churn, active accounts). Let the AI executive briefing stream in at the top.</span></div>
+        <div class="row"><span class="lbl">Say</span><span class="say">"These KPIs are recomputed from the underlying data on every import — ARR is the sum of account ARR, churn is the real Won/Lost ratio, and the deltas are actual quarter-over-quarter movement, not decoration."</span></div>
+        <div class="row"><span class="lbl">Do</span><span class="do">Hover the ⓘ on a KPI to reveal the "How it's calculated" note.</span></div>
+        <div class="row"><span class="lbl">Why</span><span class="why">Establishes the core theme early: every number is grounded and explainable.</span></div>
+      </div>
+      <div class="step">
+        <div class="hd"><span class="num">3</span><h3>MRR movement &amp; Needs Attention</h3><span class="time">~30s</span></div>
+        <div class="row"><span class="lbl">Do</span><span class="do">Glance at the MRR chart and the "Needs Attention" list; click an at-risk account to jump to it.</span></div>
+        <div class="row"><span class="lbl">Say</span><span class="say">"The dashboard surfaces the few accounts that actually need a human this week."</span></div>
+      </div>
+    </section>
+
+    <section id="accounts">
+      <h2>3 · Accounts</h2>
+      <div class="step">
+        <div class="hd"><span class="num">4</span><h3>Sort, filter, search — and the visual cells</h3><span class="time">~50s</span></div>
+        <div class="row"><span class="lbl">Do</span><span class="do">Click a numeric header to sort, filter by a health band, type in the search box. Point out the inline health / churn / usage / renewal cells.</span></div>
+        <div class="row"><span class="lbl">Say</span><span class="say">"Client-side sort and filter over the real book; the coloured cells encode health, churn risk, usage and renewal countdown at a glance."</span></div>
+        <div class="row"><span class="lbl">Do</span><span class="do">Hover a column ⓘ (e.g. Usage) to show the calculation + source subsystem.</span></div>
+        <div class="row"><span class="lbl">Why</span><span class="why">Sets up the provenance story you'll pay off on the Raw Data screen.</span></div>
+      </div>
+    </section>
+
+    <section id="deals">
+      <h2>4 · Deal Inspector</h2>
+      <div class="step">
+        <div class="hd"><span class="num">5</span><h3>Deterministic risk + AI read</h3><span class="time">~50s</span></div>
+        <div class="row"><span class="lbl">Do</span><span class="do">Open the Deals view (sorted riskiest-first). Open a high-risk deal and trigger the AI assessment.</span></div>
+        <div class="row"><span class="lbl">Say</span><span class="say">"The risk score is a deterministic model over real deal-hygiene signals — no activity, single-threaded, competitor, slipped close date. The AI then explains it and recommends the next best action, streamed live."</span></div>
+        <div class="row"><span class="lbl">Why</span><span class="why">Shows the split: rules produce the always-accurate score, the LLM narrates it.</span></div>
+      </div>
+    </section>
+
+    <section id="signals">
+      <h2>5 · Sentiment &amp; Signals</h2>
+      <div class="step">
+        <div class="hd"><span class="num">6</span><h3>Leading indicators</h3><span class="time">~40s</span></div>
+        <div class="row"><span class="lbl">Do</span><span class="do">Open Sentiment — highlight a "leading indicator" (sentiment sliding while usage still looks healthy). Then flip to the Signal Feed.</span></div>
+        <div class="row"><span class="lbl">Say</span><span class="say">"This is the early-warning surface — the decline that shows up in conversations weeks before it shows up in the metrics."</span></div>
+      </div>
+    </section>
+
+    <section id="workflows">
+      <h2>6 · Agent Workflows</h2>
+      <div class="step">
+        <div class="hd"><span class="num">7</span><h3>Human-in-the-loop queue</h3><span class="time">~50s</span></div>
+        <div class="row"><span class="lbl">Do</span><span class="do">Open a workflow card — show the reasoning trace, confidence, projected ARR impact, recommended action. Approve or dismiss one.</span></div>
+        <div class="row"><span class="lbl">Say</span><span class="say">"This is deliberately human-in-the-loop — the agent assembles the play, but a person approves before anything executes. The UI is the review surface, not an autonomous actor."</span></div>
+        <div class="row"><span class="lbl">Why</span><span class="why">Addresses the "is the AI acting on its own?" concern head-on.</span></div>
+      </div>
+    </section>
+
+    <section id="raw">
+      <h2>7 · Raw Data + data dictionary</h2>
+      <div class="step">
+        <div class="hd"><span class="num">8</span><h3>The provenance payoff</h3><span class="time">~60s</span></div>
+        <div class="row"><span class="lbl">Do</span><span class="do">Open Raw Data. Show the data dictionary — every column with its type, meaning, and colour-coded <b>source subsystem</b> (CRM / Billing / Product / Support / Derived). Toggle to Deals. Scroll the raw rows.</span></div>
+        <div class="row"><span class="lbl">Say</span><span class="say">"Every field on the dashboard is either a real column from a system of record or a value derived from joins — nothing invented at read time. This screen shows exactly where each column comes from."</span></div>
+        <div class="row"><span class="lbl">Why</span><span class="why">This is the credibility moment — it proves the numbers you demoed are traceable.</span></div>
+      </div>
+    </section>
+
+    <section id="ask">
+      <h2>8 · Ask Atlas — the finale</h2>
+      <div class="step">
+        <div class="hd"><span class="num">9</span><h3>Grounded Q&amp;A</h3><span class="time">~70s</span></div>
+        <div class="row"><span class="lbl">Do</span><span class="do">Open Ask Atlas. Ask something like: <code>"Which accounts are the biggest churn risk this quarter and how much ARR is at stake?"</code> Let it stream.</span></div>
+        <div class="row"><span class="lbl">Do</span><span class="do">Then ask something out-of-scope: <code>"What was our headcount last year?"</code></span></div>
+        <div class="row"><span class="lbl">Say</span><span class="say">"It cites the real accounts and figures — and when I ask about something not in the data, it says it doesn't have that rather than inventing a number. It's grounded in the same snapshot the dashboard renders."</span></div>
+        <div class="row"><span class="lbl">Why</span><span class="why">The strongest close: demonstrates the anti-hallucination guarantee live.</span></div>
+      </div>
+    </section>
+
+    <section id="close">
+      <h2>Close &amp; Q&amp;A</h2>
+      <div class="step">
+        <div class="hd"><span class="num">✓</span><h3>One-line wrap</h3></div>
+        <div class="row"><span class="lbl">Say</span><span class="say">"So: real CRM data joined across billing, product, and support systems; derived metrics computed once on the backend; and an AI analyst that can only speak to what's on screen — deployed on a single VPS behind Supabase auth."</span></div>
+        <div class="row"><span class="lbl">Do</span><span class="do">For deep questions, hand to the <a href="index.html">technical docs</a> and <a href="interview.html">interview guide</a>.</span></div>
+      </div>
+      <div class="tip"><b>If asked "is the data real?"</b> — Yes for the CRM (Maven open dataset); billing/product/support are modelled as one CSV export each, joined on the account key, with everything else derived. Point to the Raw Data screen.</div>
+    </section>
+
+    <footer>Atlas · Live demo walkthrough. Companion to the <a href="index.html">product docs</a> and <a href="interview.html">interview guide</a>.</footer>
+  </main>
+</div>
+</body>
+</html>
