@@ -9,6 +9,7 @@ const TITLES: Record<View, { title: string; sub: string }> = {
   signals: { title: "Signal Feed", sub: "Signal Feed" },
   workflows: { title: "Agent Workflows", sub: "Agent Workflows" },
   forecasting: { title: "Forecasting", sub: "Forecasting" },
+  rawdata: { title: "Raw Data", sub: "Raw Data · data dictionary" },
 };
 
 export default function Topbar({

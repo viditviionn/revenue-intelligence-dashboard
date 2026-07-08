@@ -5,7 +5,8 @@ export type View =
   | "sentiment"
   | "signals"
   | "workflows"
-  | "forecasting";
+  | "forecasting"
+  | "rawdata";
 
 export interface Signal {
   id: string;

@@ -8,6 +8,7 @@ import SentimentView from "./components/SentimentView";
 import SignalsView from "./components/SignalsView";
 import AgentWorkflowPanel from "./components/AgentWorkflowPanel";
 import ForecastView from "./components/ForecastView";
+import RawDataView from "./components/RawDataView";
 import AskAtlas from "./components/AskAtlas";
 import { DashboardProvider } from "./lib/dashboard";
 import type { Account, View } from "./types";
@@ -37,6 +38,7 @@ export default function DashboardShell() {
             {view === "signals" && <SignalsView />}
             {view === "workflows" && <AgentWorkflowPanel />}
             {view === "forecasting" && <ForecastView />}
+            {view === "rawdata" && <RawDataView />}
           </DashboardProvider>
         </div>
       </div>

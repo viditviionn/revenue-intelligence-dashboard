@@ -6,6 +6,7 @@ import {
   Rss,
   Bot,
   LineChart,
+  Table2,
   Settings,
   TrendingUp,
   LogOut,
@@ -21,6 +22,7 @@ const nav: { view: View; icon: typeof Bot; label: string; badge?: number }[] = [
   { view: "signals", icon: Rss, label: "Signal Feed" },
   { view: "workflows", icon: Bot, label: "Agent Workflows", badge: 3 },
   { view: "forecasting", icon: LineChart, label: "Forecasting" },
+  { view: "rawdata", icon: Table2, label: "Raw Data" },
 ];
 
 interface Props {
