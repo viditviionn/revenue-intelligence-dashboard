@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Atlas · Architecture & Data Interview Guide</title>
+<style>
+  :root{
+    --bg:#0b0e14;--bg-elev:#11151f;--panel:#151a26;--panel-2:#1a2030;
+    --border:#232a3a;--border-strong:#2e3650;--text:#e6e9f2;--text-dim:#9aa3b8;
+    --text-faint:#6b7384;--brand:#6366f1;--brand-soft:rgba(99,102,241,.14);
+    --accent:#22d3ee;--good:#34d399;--warn:#fbbf24;--bad:#f87171;--violet:#a78bfa;
+    --radius:14px;--mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{background:radial-gradient(1200px 600px at 80% -10%,#161b2b 0%,var(--bg) 55%);
+    color:var(--text);font:15px/1.62 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;}
+  a{color:#a9b0ff;text-decoration:none;} a:hover{text-decoration:underline;}
+  .wrap{display:grid;grid-template-columns:264px 1fr;max-width:1280px;margin:0 auto;min-height:100vh;}
+  aside{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;border-right:1px solid var(--border);padding:22px 16px;background:var(--bg-elev);}
+  .brand{display:flex;align-items:center;gap:11px;padding:4px 8px 18px;}
+  .mark{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--brand),#8b5cf6);display:grid;place-items:center;color:#fff;font-weight:800;flex:none;}
+  .brand b{font-size:15px;letter-spacing:-.02em;} .brand small{display:block;color:var(--text-faint);font-size:11px;}
+  nav a{display:block;color:var(--text-dim);padding:6px 10px;border-radius:8px;font-size:13.5px;}
+  nav a:hover{background:var(--panel);color:var(--text);text-decoration:none;}
+  nav .grp{color:var(--text-faint);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;padding:14px 10px 5px;}
+  main{padding:40px 48px 90px;min-width:0;}
+  h1{font-size:29px;letter-spacing:-.02em;margin:0 0 6px;}
+  .lede{color:var(--text-dim);font-size:16px;max-width:72ch;margin:0 0 8px;}
+  h2{font-size:20px;letter-spacing:-.01em;margin:42px 0 6px;padding-top:12px;border-top:1px solid var(--border);}
+  section:first-of-type h2{border-top:0;}
+  .qa{margin:16px 0;}
+  .q{font-weight:650;color:#eef1fb;margin:18px 0 4px;}
+  .q::before{content:"Q";display:inline-grid;place-items:center;width:20px;height:20px;margin-right:9px;border-radius:6px;background:var(--brand-soft);color:#c7caff;font:700 11px var(--mono);vertical-align:1px;}
+  .a{color:var(--text-dim);max-width:78ch;}
+  .a b{color:var(--text);}
+  code{font-family:var(--mono);font-size:.87em;background:var(--panel-2);padding:1.5px 6px;border-radius:6px;color:#e6e9f2;}
+  .flag{border-left:3px solid var(--warn);background:rgba(251,191,36,.10);padding:10px 14px;border-radius:0 10px 10px 0;margin:14px 0;max-width:78ch;font-size:14px;}
+  .flag b{color:var(--warn);}
+  .tip{border-left:3px solid var(--good);background:rgba(52,211,153,.10);padding:10px 14px;border-radius:0 10px 10px 0;margin:14px 0;max-width:78ch;font-size:14px;}
+  ul{max-width:78ch;padding-left:20px;} li{margin:4px 0;color:var(--text-dim);}
+  footer{color:var(--text-faint);font-size:12.5px;margin-top:50px;padding-top:16px;border-top:1px solid var(--border);}
+  @media(max-width:860px){.wrap{grid-template-columns:1fr;}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--border);}main{padding:28px 20px 70px;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <div class="brand"><div class="mark">A</div><div><b>Atlas</b><small>Interview Guide</small></div></div>
+    <nav>
+      <a href="index.html">← Product & Tech Docs</a>
+      <div class="grp">Sections</div>
+      <a href="#arch">Architecture</a>
+      <a href="#data">Data model & pipeline</a>
+      <a href="#db">Database</a>
+      <a href="#ai">AI grounding</a>
+      <a href="#auth">Auth & security</a>
+      <a href="#ops">Deployment & ops</a>
+      <a href="#scale">Scaling & trade-offs</a>
+      <a href="#decisions">Decisions & curveballs</a>
+    </nav>
+  </aside>
+
+  <main>
+    <h1>Architecture & Data — Interview Guide</h1>
+    <p class="lede">Questions an interviewer is likely to ask about this system's architecture and data design, with model answers grounded in how Atlas is actually built. Use it to prep, or to interview others on it.</p>
+    <div class="tip">Strong answers name a concrete decision, its trade-off, and what you'd change. This guide flags the real weak spots too — owning them reads better than hiding them.</div>
+
+    <section id="arch">
+      <h2>1 · System Architecture</h2>
+
+      <div class="q">Walk me through the architecture.</div>
+      <div class="a">A static <b>React/TypeScript SPA</b> served by nginx talks to a <b>FastAPI</b> backend over same-origin <code>/api/*</code> (nginx reverse-proxies it). The backend reads through a thin <b>SQLAlchemy query layer</b> to a SQL database (SQLite locally, Postgres/Supabase in prod). Auth is a self-hosted <b>Supabase</b> (GoTrue). The dataset is produced offline by an <b>importer</b> that joins per-subsystem CSVs and derives composite fields, then writes to the DB the API serves.</div>
+
+      <div class="q">Why FastAPI, and why keep compute on the backend?</div>
+      <div class="a">FastAPI gives typed request/response models (Pydantic) and first-class async streaming, which the AI endpoints need. Derived metrics (health, NRR, deal risk, anomalies) live in the backend so the numbers are computed <b>once, server-side</b>, and the AI assistant reasons over the exact same values the UI renders — the grounding guarantee would break if the frontend recomputed them.</div>
+
+      <div class="q">How does the frontend reach the API in dev vs prod?</div>
+      <div class="a">The frontend calls relative <code>/api/...</code> paths. In dev, Vite proxies <code>/api</code> to <code>localhost:8000</code>; in prod, nginx proxies the same path to the uvicorn service on <code>127.0.0.1:8011</code>. Same-origin everywhere, so no CORS in the browser path and the auth cookie/session story stays simple.</div>
+
+      <div class="q">How do you stream AI responses?</div>
+      <div class="a"><b>Server-Sent Events.</b> Each token is emitted as <code>data: {"text": …}</code>; nginx is configured with <code>proxy_buffering off</code> and a long read timeout so chunks flush immediately. SSE (vs WebSockets) fits a one-way token stream and survives proxies cleanly.</div>
+    </section>
+
+    <section id="data">
+      <h2>2 · Data Model & Pipeline</h2>
+
+      <div class="q">Where does the data come from, and what's real vs. derived?</div>
+      <div class="a">The CRM data is the real <b>Maven "CRM Sales Opportunities"</b> dataset (accounts, deals, Won/Lost, close values). The other systems of record — billing, product analytics, support, deal-hygiene — are modelled as <b>one CSV export each</b>. Deal facts, ARR, and churn are real from the CRM; billing/product/support values come from their CSVs; composites (usage index, health score, NRR, lifecycle stage, deal risk) are computed in a <b>derive layer</b>. Nothing is synthesized at read time.</div>
+
+      <div class="q">Explain the "one CSV per subsystem" model. Why?</div>
+      <div class="a">In a real revenue stack, fields live in different systems — CRM (Salesforce), billing (Stripe), product analytics (Amplitude), support (Zendesk) — and get joined in a warehouse. I mirrored that: each subsystem is a CSV keyed by <code>account</code> (or <code>opportunity_id</code>), and the importer does <b>real joins</b> then derives. It makes provenance explicit (every column has a named source), keeps the join logic realistic, and means swapping in a real export later is one file, not a rewrite.</div>
+
+      <div class="q">You mentioned a join-key problem — what was it?</div>
+      <div class="a">An earlier version borrowed real churn <i>rates</i> from the IBM Telco dataset, but that data had <b>no key</b> to the CRM accounts — it was statistical grafting, not a join. I dropped it and re-grounded churn in each account's <b>own Won/Lost ratio</b> from the CRM, and made every other subsystem CSV share the account key so the importer joins for real. Lesson: distributions you can't join are a smell; prefer a real key.</div>
+
+      <div class="q">How is churn computed, and why that way?</div>
+      <div class="a">Per account, <code>churn_risk = lost ÷ (won + lost)</code> deals. It's <b>count-based</b> because the CRM records <code>close_value = 0</code> on Lost deals — so a value-weighted ratio would be identically zero. A good "gotcha" catch: I verified the raw column before trusting it.</div>
+
+      <div class="q">How are KPIs and their deltas computed?</div>
+      <div class="a">On import: ARR = Σ account ARR; NRR = ARR-weighted mean of per-account NRR; gross churn = book-wide Won/Lost ratio; active accounts = count. The <b>deltas</b> are real quarter-over-quarter movement computed from the CRM's actual close dates (last two quarters) — not invented. Deltas that can't be grounded (there's no historical NRR series) are derived from win-rate momentum and labelled as such.</div>
+
+      <div class="q">How do you keep the dataset reproducible?</div>
+      <div class="a">All generated values are seeded from a stable hash of the entity key (account name / opportunity id), so regenerating the subsystem CSVs yields identical output. The reference "today" is dynamic so renewals/activity always read as current, while the synthesized dates are computed against it deterministically.</div>
+
+      <div class="q">How would you plug in a real CRM (Salesforce / HubSpot / GHL)?</div>
+      <div class="a">Add one <code>source_*</code> module that pulls the CRM's Opportunity/Account objects and maps them to the same normalized row shape the importer already consumes. The derive layer, API, and frontend don't change. There's a GoHighLevel stub in the repo showing the endpoints + field mapping.</div>
+    </section>
+
+    <section id="db">
+      <h2>3 · Database</h2>
+
+      <div class="q">Why SQLite first, then Postgres/Supabase? How is it DB-agnostic?</div>
+      <div class="a">SQLite is the zero-config default so the app runs with no setup. Because everything goes through SQLAlchemy and a query layer, the engine is chosen by a single <code>DATABASE_URL</code> env var — pointing it at Supabase Postgres needed <b>no code change</b> (just the psycopg2 driver + <code>pool_pre_ping</code> for a remote connection). JSON columns map to Postgres JSONB automatically.</div>
+
+      <div class="q">Why does the query layer return dicts instead of ORM objects?</div>
+      <div class="a">It's a deliberate seam: <code>app.data</code> exposes <code>get_accounts()</code>, <code>get_deals()</code>, etc. returning plain dicts in the exact shape the API and the AI grounding expect. Callers (analytics, AI, endpoints) never touch the ORM, so the storage layer can change underneath them — which is exactly what let the SQLite→Postgres move be transparent.</div>
+
+      <div class="q">Schema and migrations?</div>
+      <div class="a">Declarative SQLAlchemy models; tables are created and seeded on first import (idempotent). For a demo that's enough. <b>What I'd add for production:</b> Alembic migrations, since <code>create_all</code> won't evolve an existing schema.</div>
+    </section>
+
+    <section id="ai">
+      <h2>4 · AI Grounding</h2>
+
+      <div class="q">How do you stop the LLM from inventing numbers?</div>
+      <div class="a">Every AI call is given a compact, factual <b>snapshot</b> of the current dashboard state as system context, plus guardrails: answer only from the snapshot, say "I don't have that" rather than guess, cite specific accounts/figures. Because the snapshot is built from the same query layer the UI uses, the model literally can't reference numbers the operator isn't looking at.</div>
+
+      <div class="q">How would you evaluate the assistant?</div>
+      <div class="a">Golden Q&A pairs with expected figures checked against the snapshot; a faithfulness check that every number in an answer appears in the context; and adversarial prompts trying to elicit out-of-snapshot claims. Prompt caching keeps the (large, stable) snapshot cheap across turns.</div>
+    </section>
+
+    <section id="auth">
+      <h2>5 · Auth & Security</h2>
+
+      <div class="q">How does auth work?</div>
+      <div class="a">Supabase (GoTrue). Sign-up → email-OTP verification → login; login is email+password. The session (JWT) is persisted and auto-refreshed via <code>supabase-js</code>; routes are gated by a <code>RequireAuth</code> wrapper, with <code>RedirectIfAuthed</code> keeping signed-in users out of the auth screens.</div>
+
+      <div class="q">The anon key ships in the browser bundle — is that safe?</div>
+      <div class="a">Yes — the anon key is designed to be public; <b>row-level security</b>, not secrecy, is what protects data. Secrets (service-role key, DB password) never reach the client.</div>
+
+      <div class="flag"><b>Own the gap:</b> route protection is currently <b>client-side only</b> — the FastAPI <code>/api</code> endpoints don't verify the Supabase JWT, so the data is reachable without a session if you hit the API directly. The fix I'd ship: a FastAPI dependency that validates the Supabase JWT (JWKS) on every <code>/api</code> route, plus RLS on the data if it moved into Supabase tables. Naming this unprompted is a strong signal in an interview.</div>
+    </section>
+
+    <section id="ops">
+      <h2>6 · Deployment & Ops</h2>
+
+      <div class="q">How is it deployed?</div>
+      <div class="a">On a single VPS: the frontend is a static build served by nginx (SSL via certbot); the backend is a <b>systemd</b> service running uvicorn on a loopback port that nginx proxies; the database is a dedicated <code>atlas</code> DB inside a self-hosted Supabase Postgres. Deploys are <code>rsync</code> of the build + <code>systemctl restart</code>.</div>
+
+      <div class="q">How does the backend reach the DB, and how do you roll back?</div>
+      <div class="a">In prod the backend and Postgres are on the same box, so it connects to the container's address directly; in dev I tunnel over SSH. Every deploy backs up the previous <code>app/</code>, <code>.env</code>, and static bundle with a timestamp, so rollback is copying the backup back and restarting.</div>
+    </section>
+
+    <section id="scale">
+      <h2>7 · Scaling & Trade-offs</h2>
+
+      <div class="q">How would this scale to millions of rows or many tenants?</div>
+      <div class="a">The query layer currently loads whole tables — fine for hundreds of rows, not millions. I'd push filtering/pagination/aggregation into SQL, add indexes, and cache the derived snapshot. For multi-tenancy: a <code>tenant_id</code> on every row with Postgres RLS, and per-tenant snapshot caching. The derive layer would move from import-time to a scheduled warehouse job (dbt) as data volume grows.</div>
+
+      <div class="q">Biggest weak points?</div>
+      <div class="a"><b>(1)</b> Unauthenticated API (above). <b>(2)</b> No migrations. <b>(3)</b> Full-table reads. <b>(4)</b> Single-container Postgres with no HA/backup automation. None are hard to fix; all are the honest next steps.</div>
+    </section>
+
+    <section id="decisions">
+      <h2>8 · Decisions & Curveballs</h2>
+      <ul>
+        <li><b>Telco → subsystem pivot.</b> Chose to derive from real, joinable sources over grafting an external churn distribution — provenance beat a nicer-looking number.</li>
+        <li><b>DB-agnostic seam.</b> A dict-returning query layer made the SQLite→Supabase switch a config change, not a refactor.</li>
+        <li><b>Count-based churn.</b> Caught <code>close_value = 0</code> on Lost deals before trusting a value-weighted ratio.</li>
+        <li><b>Date rebasing.</b> Compressed 2016–2017 CRM dates into a recent window so the pipeline reads as live without faking the underlying relationships.</li>
+        <li><b>Grounding by construction.</b> The AI snapshot is built from the same query layer as the UI, so hallucinated figures are structurally hard.</li>
+      </ul>
+    </section>
+
+    <footer>Atlas · Architecture & Data interview guide. Companion to the <a href="index.html">product & technical docs</a>.</footer>
+  </main>
+</div>
+</body>
+</html>
