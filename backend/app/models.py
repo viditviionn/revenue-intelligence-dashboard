@@ -104,6 +104,20 @@ class Workflow(Base):
     steps: Mapped[list] = mapped_column(JSON)
 
 
+class WorkflowState(Base):
+    """Persisted operator decision + run record for a generated workflow.
+
+    Workflows themselves are generated deterministically from live data each
+    request (see ``app.workflows``); only the operator's decision is stored here,
+    keyed by the workflow's stable id, so approvals/dismissals survive reloads.
+    """
+    __tablename__ = "workflow_states"
+    workflow_id: Mapped[str] = mapped_column(String, primary_key=True)
+    status: Mapped[str] = mapped_column(String)  # approved | dismissed
+    decided_at: Mapped[str] = mapped_column(String)
+    run_log: Mapped[str | None] = mapped_column(String, nullable=True)
+
+
 class Deal(Base):
     __tablename__ = "deals"
     pk: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)

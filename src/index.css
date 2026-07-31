@@ -716,6 +716,47 @@ tbody td.num {
 .wf-action b {
   color: var(--text);
 }
+.wf-draft {
+  margin-top: 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 9px;
+  padding: 10px 12px;
+}
+.wf-draft.err {
+  border-left-color: var(--bad);
+}
+.wf-draft-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-faint);
+  margin-bottom: 6px;
+}
+.wf-draft-body {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text);
+  white-space: pre-wrap;
+}
+.wf-runlog {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: var(--good-soft);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+  color: var(--good);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .wf-metrics {
   display: flex;
   gap: 18px;
@@ -1243,6 +1284,70 @@ thead th:last-child .info-bubble::after {
 }
 
 /* ---------- Sentiment Early-Warning ---------- */
+.ew-callout {
+  border-left: 3px solid var(--warn);
+}
+.ew-count {
+  display: inline-block;
+  margin-left: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--warn);
+  background: var(--warn-soft);
+  border-radius: 20px;
+  padding: 1px 8px;
+  vertical-align: middle;
+}
+.ew-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.ew-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+  background: var(--warn-soft);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  border-radius: 11px;
+  padding: 13px 14px;
+  cursor: pointer;
+  transition: filter 0.12s, border-color 0.12s;
+}
+.ew-card:hover {
+  filter: brightness(1.08);
+  border-color: rgba(251, 191, 36, 0.55);
+}
+.ew-card-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ew-card-name {
+  font-weight: 650;
+  font-size: 13.5px;
+  color: var(--text);
+}
+.ew-card-score {
+  font-weight: 720;
+  font-size: 15px;
+  color: var(--bad);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.ew-card-sub {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.ew-card-latest {
+  font-size: 12px;
+  color: var(--text);
+  font-style: italic;
+}
+
 .sentiment-list {
   display: flex;
   flex-direction: column;

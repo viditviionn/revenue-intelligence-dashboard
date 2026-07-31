@@ -113,17 +113,10 @@ def get_accounts() -> list[dict]:
 
 
 def get_workflows() -> list[dict]:
-    with SessionLocal() as s:
-        rows = s.scalars(select(models.Workflow).order_by(models.Workflow.pk)).all()
-    return [
-        {
-            "id": r.id, "kind": r.kind, "title": r.title, "account": r.account,
-            "confidence": r.confidence, "impact": r.impact, "status": r.status,
-            "created_ago": r.created_ago, "summary": r.summary,
-            "recommended_action": r.recommended_action, "steps": r.steps,
-        }
-        for r in rows
-    ]
+    # Generated from live accounts each request, with persisted operator decisions
+    # overlaid. Imported lazily to avoid an import cycle (workflows imports data).
+    from . import workflows
+    return workflows.list_workflows()
 
 
 def get_deals() -> list[dict]:

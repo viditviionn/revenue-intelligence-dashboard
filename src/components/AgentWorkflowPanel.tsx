@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Bot,
   Check,
@@ -7,16 +7,19 @@ import {
   TrendingUp,
   Sparkles,
   CalendarClock,
+  AlertCircle,
   X,
 } from "lucide-react";
 import type { AgentWorkflow, WorkflowKind, WorkflowStatus } from "../types";
 import { useDashboard } from "../lib/dashboard";
+import {
+  approveWorkflow,
+  dismissWorkflow,
+  streamWorkflowDraft,
+} from "../lib/api";
 import { formatCurrency, formatPercent } from "../lib/format";
 
-const KIND_META: Record<
-  WorkflowKind,
-  { label: string; icon: typeof Bot }
-> = {
+const KIND_META: Record<WorkflowKind, { label: string; icon: typeof Bot }> = {
   churn_save: { label: "Churn save", icon: ShieldAlert },
   expansion: { label: "Expansion", icon: TrendingUp },
   renewal_prep: { label: "Renewal prep", icon: CalendarClock },
@@ -32,7 +35,6 @@ const STATUS_LABEL: Record<WorkflowStatus, string> = {
 };
 
 function StepRail({ wf }: { wf: AgentWorkflow }) {
-  // The first not-yet-done step on an in-flight workflow is the "active" one.
   const activeIdx =
     wf.status === "running" || wf.status === "awaiting_review"
       ? wf.steps.findIndex((s) => !s.done)
@@ -64,15 +66,46 @@ function StepRail({ wf }: { wf: AgentWorkflow }) {
 
 interface CardProps {
   wf: AgentWorkflow;
+  busy: boolean;
   onApprove: (id: string) => void;
   onDismiss: (id: string) => void;
 }
 
-function WorkflowCard({ wf, onApprove, onDismiss }: CardProps) {
+function WorkflowCard({ wf, busy, onApprove, onDismiss }: CardProps) {
   const meta = KIND_META[wf.kind];
   const Icon = meta.icon;
   const decided = wf.status === "approved" || wf.status === "dismissed";
   const impactPositive = wf.impact >= 0;
+
+  const [draft, setDraft] = useState("");
+  const [drafting, setDrafting] = useState<
+    "idle" | "streaming" | "done" | "error"
+  >("idle");
+  const abortRef = useRef<AbortController | null>(null);
+
+  async function draftPlay() {
+    abortRef.current?.abort();
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    setDraft("");
+    setDrafting("streaming");
+    try {
+      await streamWorkflowDraft(
+        wf.id,
+        (chunk) => setDraft((t) => t + chunk),
+        ctrl.signal,
+      );
+      setDrafting("done");
+    } catch (e) {
+      if (ctrl.signal.aborted) return;
+      setDraft(
+        e instanceof Error && e.message.includes("OPENAI_API_KEY")
+          ? "AI isn't configured — set a key in backend/.env."
+          : "Couldn't draft the play (is the AI reachable?).",
+      );
+      setDrafting("error");
+    }
+  }
 
   return (
     <div className="wf">
@@ -102,6 +135,29 @@ function WorkflowCard({ wf, onApprove, onDismiss }: CardProps) {
           {wf.recommendedAction}
         </div>
 
+        {drafting !== "idle" && (
+          <div className={`wf-draft${drafting === "error" ? " err" : ""}`}>
+            <div className="wf-draft-head">
+              {drafting === "error" ? (
+                <AlertCircle size={12} />
+              ) : (
+                <Sparkles size={12} />
+              )}
+              AI-drafted play
+            </div>
+            <div className="wf-draft-body">
+              {draft}
+              {drafting === "streaming" && <span className="caret" />}
+            </div>
+          </div>
+        )}
+
+        {wf.runLog && (
+          <div className="wf-runlog">
+            <Check size={13} /> {wf.runLog}
+          </div>
+        )}
+
         <div className="wf-metrics">
           <div className="wf-metric">
             <div className="m-label">
@@ -130,22 +186,27 @@ function WorkflowCard({ wf, onApprove, onDismiss }: CardProps) {
         <div className="wf-actions">
           <button
             className="btn primary"
-            disabled={decided || wf.status === "queued"}
+            disabled={decided || busy}
             onClick={() => onApprove(wf.id)}
           >
-            <Check size={14} />
+            {busy ? <Loader2 size={14} className="spin" /> : <Check size={14} />}
             {wf.status === "approved" ? "Approved" : "Approve & run"}
           </button>
           <button
             className="btn ghost"
-            disabled={decided}
+            disabled={decided || busy}
             onClick={() => onDismiss(wf.id)}
           >
             <X size={14} />
             Dismiss
           </button>
-          <button className="btn ghost" disabled={decided}>
-            Edit play
+          <button
+            className="btn ghost"
+            disabled={decided || drafting === "streaming"}
+            onClick={draftPlay}
+          >
+            <Sparkles size={14} />
+            {drafting === "streaming" ? "Drafting…" : "Draft with AI"}
           </button>
         </div>
       </div>
@@ -158,38 +219,55 @@ function WorkflowCard({ wf, onApprove, onDismiss }: CardProps) {
 export default function AgentWorkflowPanel() {
   const { workflows } = useDashboard();
   const [items, setItems] = useState<AgentWorkflow[]>(workflows);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   function flash(message: string) {
     setToast(message);
-    window.setTimeout(() => setToast(null), 2600);
+    window.setTimeout(() => setToast(null), 3200);
   }
 
-  function approve(id: string) {
-    setItems((prev) =>
-      prev.map((w) =>
-        w.id === id
-          ? {
-              ...w,
-              status: "approved",
-              steps: w.steps.map((s) => ({ ...s, done: true })),
-            }
-          : w
-      )
-    );
-    const wf = items.find((w) => w.id === id);
-    flash(`Approved — Atlas is executing the ${wf ? wf.accountName : ""} play.`);
+  async function approve(id: string) {
+    setBusyId(id);
+    try {
+      const r = await approveWorkflow(id);
+      setItems((prev) =>
+        prev.map((w) =>
+          w.id === id
+            ? {
+                ...w,
+                status: "approved",
+                runLog: r.run_log ?? w.runLog,
+                steps: w.steps.map((s) => ({ ...s, done: true })),
+              }
+            : w,
+        ),
+      );
+      flash(r.run_log ?? "Approved & run.");
+    } catch {
+      flash("Couldn't run the play — is the API reachable?");
+    } finally {
+      setBusyId(null);
+    }
   }
 
-  function dismiss(id: string) {
-    setItems((prev) =>
-      prev.map((w) => (w.id === id ? { ...w, status: "dismissed" } : w))
-    );
-    flash("Workflow dismissed and logged for model feedback.");
+  async function dismiss(id: string) {
+    setBusyId(id);
+    try {
+      await dismissWorkflow(id);
+      setItems((prev) =>
+        prev.map((w) => (w.id === id ? { ...w, status: "dismissed" } : w)),
+      );
+      flash("Workflow dismissed and logged for model feedback.");
+    } catch {
+      flash("Couldn't dismiss — is the API reachable?");
+    } finally {
+      setBusyId(null);
+    }
   }
 
   const pending = items.filter(
-    (w) => w.status === "awaiting_review" || w.status === "running"
+    (w) => w.status === "awaiting_review" || w.status === "running",
   ).length;
 
   return (
@@ -203,7 +281,8 @@ export default function AgentWorkflowPanel() {
           Agent Workflows
         </h2>
         <span className="muted">
-          {pending} awaiting operator review · human-in-the-loop
+          {items.length} generated from live signals · {pending} awaiting review ·
+          human-in-the-loop
         </span>
       </div>
 
@@ -212,6 +291,7 @@ export default function AgentWorkflowPanel() {
           <WorkflowCard
             key={wf.id}
             wf={wf}
+            busy={busyId === wf.id}
             onApprove={approve}
             onDismiss={dismiss}
           />

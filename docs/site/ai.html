@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Atlas · AI & Prompt Flow</title>
+<style>
+  :root{
+    --bg:#0b0e14;--bg-elev:#11151f;--panel:#151a26;--panel-2:#1a2030;
+    --border:#232a3a;--border-strong:#2e3650;--text:#e6e9f2;--text-dim:#9aa3b8;
+    --text-faint:#6b7384;--brand:#6366f1;--brand-soft:rgba(99,102,241,.14);
+    --accent:#22d3ee;--good:#34d399;--warn:#fbbf24;--bad:#f87171;--violet:#a78bfa;
+    --radius:14px;--mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{
+    background:radial-gradient(1200px 600px at 80% -10%,#161b2b 0%,var(--bg) 55%);
+    color:var(--text);font:15px/1.62 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:#a9b0ff;text-decoration:none;}
+  a:hover{text-decoration:underline;}
+  .wrap{display:grid;grid-template-columns:264px 1fr;max-width:1280px;margin:0 auto;min-height:100vh;}
+  aside{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;
+    border-right:1px solid var(--border);padding:22px 16px;background:var(--bg-elev);}
+  .brand{display:flex;align-items:center;gap:11px;padding:4px 8px 18px;}
+  .mark{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--brand),#8b5cf6);
+    display:grid;place-items:center;color:#fff;font-weight:800;flex:none;}
+  .brand b{font-size:15px;letter-spacing:-.02em;}
+  .brand small{display:block;color:var(--text-faint);font-size:11px;}
+  nav a{display:block;color:var(--text-dim);padding:6px 10px;border-radius:8px;font-size:13.5px;}
+  nav a:hover{background:var(--panel);color:var(--text);text-decoration:none;}
+  nav .grp{color:var(--text-faint);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;padding:14px 10px 5px;}
+  main{padding:40px 48px 90px;min-width:0;}
+  h1{font-size:30px;letter-spacing:-.02em;margin:0 0 6px;}
+  .lede{color:var(--text-dim);font-size:16px;max-width:72ch;margin:0 0 10px;}
+  h2{font-size:21px;letter-spacing:-.01em;margin:44px 0 12px;padding-top:12px;border-top:1px solid var(--border);}
+  h3{font-size:16px;margin:26px 0 8px;color:#cdd3e6;}
+  p{max-width:74ch;}
+  section:first-of-type h2{border-top:0;}
+  code{font-family:var(--mono);font-size:.87em;background:var(--panel-2);padding:1.5px 6px;border-radius:6px;color:#e6e9f2;}
+  pre{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px 18px;overflow:auto;
+    font-family:var(--mono);font-size:12.5px;line-height:1.6;color:#cfd6ea;}
+  pre code{background:none;padding:0;}
+  .cmt{color:var(--text-faint);}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin:12px 0;}
+  th,td{text-align:left;padding:8px 11px;border-bottom:1px solid var(--border);vertical-align:top;}
+  th{color:var(--text-faint);text-transform:uppercase;letter-spacing:.04em;font-size:10.5px;}
+  td code{font-size:12px;}
+  ul,ol{max-width:74ch;padding-left:20px;}
+  li{margin:5px 0;}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;margin:14px 0;}
+  .pill{display:inline-block;font:600 11px var(--mono);padding:2px 8px;border-radius:6px;background:var(--brand-soft);color:#c7caff;}
+  .note{border-left:3px solid var(--brand);background:var(--brand-soft);padding:10px 14px;border-radius:0 10px 10px 0;margin:14px 0;max-width:74ch;}
+  .note.warn{border-left-color:var(--warn);background:rgba(251,191,36,.12);}
+  .note.good{border-left-color:var(--good);background:rgba(52,211,153,.12);}
+  .msg{border:1px solid var(--border);border-radius:12px;overflow:hidden;margin:12px 0;}
+  .msg .role{font:700 10.5px var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:6px 12px;}
+  .msg .role.sys{background:rgba(99,102,241,.16);color:#c7caff;}
+  .msg .role.user{background:rgba(34,211,238,.14);color:#a7ecf7;}
+  .msg .role.asst{background:rgba(52,211,153,.14);color:#a7ecc9;}
+  .msg .body{padding:12px 14px;font-family:var(--mono);font-size:12px;line-height:1.6;color:#cfd6ea;white-space:pre-wrap;}
+  .msg .body .fade{color:var(--text-faint);}
+  footer{color:var(--text-faint);font-size:12.5px;margin-top:50px;padding-top:16px;border-top:1px solid var(--border);}
+  @media(max-width:860px){.wrap{grid-template-columns:1fr;}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--border);}main{padding:28px 20px 70px;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <div class="brand"><div class="mark">A</div><div><b>Atlas</b><small>AI & Prompt Flow</small></div></div>
+    <nav>
+      <div class="grp">AI internals</div>
+      <a href="#philosophy">Design philosophy</a>
+      <a href="#lifecycle">Request lifecycle</a>
+      <a href="#snapshot">The snapshot</a>
+      <a href="#strategies">Two prompt strategies</a>
+      <a href="#catalog">Prompt catalog</a>
+      <a href="#flows">Prompt-flow walkthroughs</a>
+      <a href="#grounding">Grounding & guardrails</a>
+      <a href="#structured">Structured output</a>
+      <a href="#streaming">Streaming (SSE)</a>
+      <a href="#provider">Provider & models</a>
+      <a href="#code">Where the code lives</a>
+      <div class="grp">Docs</div>
+      <a href="index.html">← Product & Tech Docs</a>
+      <a href="demo.html">Demo Walkthrough</a>
+      <a href="codex.html">Codex CLI Tutorial</a>
+    </nav>
+  </aside>
+
+  <main>
+    <h1>AI &amp; Prompt Flow</h1>
+    <p class="lede">How the AI features work end to end — the grounding snapshot, the exact prompts, the deterministic-then-AI pattern, streaming, and structured output. Prompts below are quoted from <code>backend/app/ai.py</code>.</p>
+
+    <section id="philosophy">
+      <h2>1 · Design philosophy</h2>
+      <p>Three ideas shape every AI feature in Atlas:</p>
+      <div class="card">
+        <ul>
+          <li><b>Grounded, not generative.</b> There's no vector DB or retrieval. Instead, a compact, factual <b>snapshot of exactly what the operator sees</b> is injected into the system prompt on every call. The model is instructed to answer <i>only</i> from it — so it cites real accounts and figures and cannot invent numbers.</li>
+          <li><b>Deterministic detection → AI narration.</b> The <i>findings</i> (anomalies, deal risk, signals, sentiment trends) are computed by rule-based code in <code>analytics.py</code>. The LLM only <b>prioritizes and explains</b> them. It never decides <i>whether</i> something is an anomaly — only how to talk about it.</li>
+          <li><b>Streaming by default.</b> Narrative and brief endpoints stream token-by-token as Server-Sent Events, so the UI shows progress immediately.</li>
+        </ul>
+      </div>
+      <p>The net effect: the AI is an <b>analyst on top of trustworthy data</b>, not an oracle. Wrong-but-confident answers are structurally hard to produce.</p>
+    </section>
+
+    <section id="lifecycle">
+      <h2>2 · Request lifecycle</h2>
+      <pre>Frontend (Ask Atlas, briefs, drawers)
+     │  POST /api/ask · /api/narrative · /api/deals/assess · …
+     ▼
+FastAPI route ──▶ ai.py builds messages:
+     │              system = GUARDRAILS + build_context()   <span class="cmt"># the snapshot</span>
+     │              user   = the task prompt (+ any focused facts)
+     ▼
+OpenAI-compatible client (AsyncOpenAI)  ──▶  model (gpt-4o / local Ollama)
+     │                                         stream=True
+     ▼
+_sse() wraps each token → "data: {\"text\": \"…\"}\n\n"  (SSE)
+     ▼
+Frontend reads the stream, appends text with a live caret</pre>
+      <p>JSON endpoints (call insights) take the same path but return a single parsed object instead of a stream.</p>
+    </section>
+
+    <section id="snapshot">
+      <h2>3 · The snapshot — <code>build_context()</code></h2>
+      <p>Before any grounded call, <code>build_context()</code> serializes the live dashboard into a compact Markdown block (~5–6 KB). It is rebuilt per request, so it always reflects current data. Sections:</p>
+      <table>
+        <tr><th>Section</th><th>Contents</th></tr>
+        <tr><td>Headline KPIs</td><td>ARR, NRR, gross churn, active accounts — value + QoQ delta</td></tr>
+        <tr><td>Portfolio rollup</td><td>account count, total ARR, at-risk count + churn-weighted ARR, expansion potential</td></tr>
+        <tr><td>Renewals ≤ 45 days</td><td>each account with ARR, owner, churn risk, health</td></tr>
+        <tr><td>All accounts</td><td>one line each: <code>name | segment | ARR | NRR | health | churn risk | renews in</code></td></tr>
+        <tr><td>Agent workflows</td><td>the operator queue, with confidence, impact, recommended action</td></tr>
+        <tr><td>Forecast + scenarios</td><td>quarterly actual/projected, scenario probabilities</td></tr>
+        <tr><td>Anomalies</td><td><b>from the rule-based scan</b> (<code>analytics.anomalies_context()</code>)</td></tr>
+        <tr><td>Metric definitions</td><td>the glossary — so the model can define terms in one clause</td></tr>
+      </table>
+      <div class="note">Because the anomalies are baked into the snapshot, even the free-form "Ask Atlas" chat can answer "what's anomalous?" accurately — it's reading the same rule-based flags the Anomaly Radar shows.</div>
+    </section>
+
+    <section id="strategies">
+      <h2>4 · Two prompt strategies</h2>
+      <p>Every call is a <code>system</code> + <code>user</code> pair. Which system prompt depends on scope:</p>
+      <h3>A · Snapshot-grounded (whole-book questions)</h3>
+      <p>Used by <b>Ask Atlas, the narrative, and the anomaly / signal / sentiment briefs</b>. The system prompt is the guardrails <b>plus the full snapshot</b>; the user message is the task.</p>
+      <pre>system = _GUARDRAILS + "\n\nCURRENT DASHBOARD SNAPSHOT\n\n" + build_context()</pre>
+      <h3>B · Focused (one entity)</h3>
+      <p>Used by <b>Deal assessment</b> and <b>Call insights</b>. Instead of the whole snapshot, the system prompt is a small role instruction and the user message carries only the <b>relevant facts</b> (the one deal + its risk flags, or the pasted notes + that account's context). Cheaper, sharper, and avoids drowning a single-entity task in book-wide data.</p>
+    </section>
+
+    <section id="catalog">
+      <h2>5 · Prompt catalog</h2>
+      <p>Every AI endpoint, its strategy, and its parameters:</p>
+      <table>
+        <tr><th>Endpoint</th><th>Strategy</th><th>Output</th><th>max_tokens</th><th>temp</th></tr>
+        <tr><td><code>/api/narrative</code> — Atlas Briefing</td><td>Snapshot</td><td>stream</td><td>600</td><td>0.5</td></tr>
+        <tr><td><code>/api/ask</code> — Ask Atlas Q&amp;A</td><td>Snapshot + history</td><td>stream</td><td>800</td><td>0.3</td></tr>
+        <tr><td><code>/api/anomalies/recommend</code></td><td>Snapshot + anomaly list</td><td>stream</td><td>600</td><td>0.3</td></tr>
+        <tr><td><code>/api/signals/brief</code></td><td>Snapshot + signal list</td><td>stream</td><td>500</td><td>0.3</td></tr>
+        <tr><td><code>/api/sentiment/brief</code></td><td>Snapshot + declining list</td><td>stream</td><td>500</td><td>0.3</td></tr>
+        <tr><td><code>/api/deals/assess</code></td><td>Focused (one deal)</td><td>stream</td><td>450</td><td>0.3</td></tr>
+        <tr><td><code>/api/insights/call</code></td><td>Focused (notes)</td><td><b>JSON</b></td><td>700</td><td>0.2</td></tr>
+      </table>
+      <p>Temperatures are deliberately low (0.2–0.3) for accuracy on grounded tasks; the narrative runs a touch warmer (0.5) for readable prose.</p>
+    </section>
+
+    <section id="flows">
+      <h2>6 · Prompt-flow walkthroughs</h2>
+      <p>The actual assembled messages for four representative calls.</p>
+
+      <h3>Ask Atlas — grounded chat with memory</h3>
+      <div class="msg">
+        <div class="role sys">system</div>
+        <div class="body">You are Atlas, the analyst built into a revenue-intelligence dashboard…
+Rules:
+- Answer only from the snapshot. If a number isn't in it, say you don't have that data…
+- Lead with the answer or the headline, then the supporting detail…
+
+CURRENT DASHBOARD SNAPSHOT
+
+<span class="fade">## Headline KPIs
+- Annual Recurring Revenue: $14.82M (+8.3% vs last quarter)
+- Net Revenue Retention: 111.8% (+2.1% vs last quarter)
+## All accounts …
+## Anomalies flagged by the rule-based scan …
+## Metric definitions … (full snapshot)</span></div>
+      </div>
+      <div class="msg">
+        <div class="role user">user (prior turn)</div><div class="body">Which accounts are most at risk?</div>
+        <div class="role asst">assistant (prior turn)</div><div class="body">Greywater Utilities ($503K, 68% churn)…</div>
+        <div class="role user">user (this turn)</div><div class="body">And which is the best expansion?</div>
+      </div>
+      <p>Prior turns are replayed as <code>messages</code> so the chat has memory; the snapshot is re-sent as the system prompt each turn.</p>
+
+      <h3>Anomaly recommendation — detect, then narrate</h3>
+      <div class="msg">
+        <div class="role sys">system</div><div class="body"><span class="fade">GUARDRAILS + full snapshot (as above)</span></div>
+        <div class="role user">user</div><div class="body">Our rule-based scan flagged these anomalies:
+
+- (HIGH) [Greywater Utilities] High-value account at churn risk: $503K ARR with 68% churn risk…
+- (HIGH) [Northwind Logistics] Renewal cliff…
+<span class="fade">…19 flags, computed by analytics.detect_anomalies()…</span>
+
+Prioritize the 3–4 most urgent by revenue impact and time pressure. For each, write one line:
+the account/issue in bold, then a specific recommended action…</div>
+      </div>
+      <p>The <b>flags are code, not the model</b>. The LLM receives them and only ranks + phrases the response.</p>
+
+      <h3>Deal assessment — focused, single entity</h3>
+      <div class="msg">
+        <div class="role sys">system</div><div class="body">You are a revenue analyst assessing a single open sales opportunity for the account executive who owns it. Be concise, specific… Base your read strictly on the facts given — do not invent details.</div>
+        <div class="role user">user</div><div class="body">Deal: Bridgepoint Capital — New
+Amount: $310K · Stage: Qualified · Age: 96d · Closes in: 12d · Last activity: 28d ago
+Next step booked: no · Multithreaded: no · Competitor: yes · Times slipped: 2
+Risk score: 100/100 (high)
+
+Risk model flags:
+- No activity in 28 days
+- Single-threaded — only one contact engaged
+<span class="fade">…</span>
+
+In 3–4 sentences, give your read… Then a line starting with **Next best action:**…</div>
+      </div>
+      <p>No book-wide snapshot — just this deal's facts and its deterministic risk flags.</p>
+
+      <h3>Call insights — structured JSON</h3>
+      <div class="msg">
+        <div class="role sys">system</div><div class="body">Return STRICT JSON only, with exactly this shape:
+{"sentiment": "positive"|"neutral"|"mixed"|"negative", "sentiment_reason": string,
+ "risk_signals": string[], "opportunities": string[], "next_steps": string[],
+ "suggested_health_delta": integer (-20..20), "summary": string}
+…Do not invent facts not present in the notes.</div>
+        <div class="role user">user</div><div class="body">Account context: Greywater Utilities (Enterprise, $503K ARR, health 44/at_risk, churn risk 68%…)
+
+Call notes:
+Sponsor left, two P1 tickets open, mentioned a competitor, renewal next month not signed.</div>
+      </div>
+      <p>Called with <code>response_format={"type":"json_object"}</code>; the reply is parsed and every field validated/clamped server-side (see §8).</p>
+    </section>
+
+    <section id="grounding">
+      <h2>7 · Grounding &amp; guardrails</h2>
+      <p>The system-prompt guardrails (verbatim from <code>ai.py</code>):</p>
+      <pre>You are Atlas, the analyst built into a revenue-intelligence dashboard for a RevOps
+operator. You are given a factual snapshot of exactly what the operator is looking at.
+
+Rules:
+- Answer only from the snapshot. If a number isn't in it, say you don't have that data
+  rather than guessing.
+- Lead with the answer or the headline, then the supporting detail. Be concise and
+  concrete; cite the specific accounts and figures from the snapshot.
+- When a metric might be unfamiliar, define it in one short clause using the metric
+  definitions provided.
+- Write for a busy operator: plain sentences, no preamble like 'Based on the data'.</pre>
+      <p>Why hallucination is structurally hard here:</p>
+      <ul>
+        <li>Every figure the model could cite is present in the snapshot — it has no incentive to invent.</li>
+        <li>Findings (anomalies/signals/risk) arrive as <b>pre-computed facts</b>; the model can't fabricate a flag that the deterministic scan didn't produce.</li>
+        <li>Low temperature keeps it close to the source text.</li>
+        <li>The instruction to say "I don't have that data" gives it an honest exit instead of a guess.</li>
+      </ul>
+    </section>
+
+    <section id="structured">
+      <h2>8 · Structured output (call insights)</h2>
+      <p>The one non-streaming endpoint asks for strict JSON and then <b>defends against the model</b> — it never trusts the shape blindly:</p>
+      <pre><span class="cmt"># response_format forces a JSON object; then, server-side:</span>
+sentiment = parsed.get("sentiment","neutral").lower()
+if sentiment not in ("positive","neutral","mixed","negative"): sentiment = "neutral"
+delta = int(parsed.get("suggested_health_delta", 0) or 0)
+delta = max(-20, min(20, delta))            <span class="cmt"># clamp to the allowed range</span>
+risk_signals = [str(i) for i in parsed.get("risk_signals", [])][:6]   <span class="cmt"># cap length</span></pre>
+      <p>So a malformed or over-eager response degrades gracefully instead of breaking the UI.</p>
+    </section>
+
+    <section id="streaming">
+      <h2>9 · Streaming — the SSE wire format</h2>
+      <p>Streaming endpoints wrap the token generator as Server-Sent Events. Each chunk is a JSON line; the stream always ends with a <code>done</code> sentinel, and errors surface as a clean <code>error</code> chunk (never a broken connection):</p>
+      <pre>data: {"text": "Annual Recurring Revenue has grown to "}
+
+data: {"text": "$14.82M, up 8.3%…"}
+
+data: {"error": "…only on failure…"}
+
+data: {"done": true}</pre>
+      <p>The frontend reads the <code>ReadableStream</code>, splits on the blank-line delimiter, parses each <code>data:</code> line, appends <code>text</code> to the view, and stops on <code>done</code> (rendering a live caret while streaming). nginx is configured with <code>proxy_buffering off</code> so tokens flush through immediately.</p>
+    </section>
+
+    <section id="provider">
+      <h2>10 · Provider &amp; models</h2>
+      <p>All calls go through the <b>OpenAI Python SDK</b> (<code>AsyncOpenAI</code>). Because that SDK honors <code>OPENAI_BASE_URL</code>, the backend is <b>provider-flexible with zero code change</b> — point it at OpenAI, or any OpenAI-compatible endpoint (a local Ollama, a proxy, etc.).</p>
+      <pre><span class="cmt"># /opt/dashboard-api/.env</span>
+OPENAI_API_KEY  = …                              <span class="cmt"># real key, or any non-empty value for Ollama</span>
+OPENAI_MODEL    = gpt-4o                          <span class="cmt"># or e.g. llama3.2:3b</span>
+OPENAI_BASE_URL = https://api.openai.com/v1       <span class="cmt"># or http://&lt;ollama&gt;:11434/v1</span></pre>
+      <div class="note warn"><b>Current deployment</b> runs on the VPS's local <b>Ollama</b> (<code>llama3.2:3b</code>) as a free, no-quota fallback. It works for every endpoint (streaming + JSON) but is <b>slow on CPU</b> (~60–120 s per call) and less precise than <code>gpt-4o</code>. Swapping back to a hosted key is a one-line env change + <code>systemctl restart dashboard-api</code>.</div>
+    </section>
+
+    <section id="code">
+      <h2>11 · Where the code lives</h2>
+      <table>
+        <tr><th>File</th><th>Role</th></tr>
+        <tr><td><code>backend/app/ai.py</code></td><td>Client, <code>build_context()</code>, guardrails, every prompt + call</td></tr>
+        <tr><td><code>backend/app/analytics.py</code></td><td>Deterministic detectors + the <code>*_context()</code> builders fed to the AI</td></tr>
+        <tr><td><code>backend/app/main.py</code></td><td>Routes + <code>_sse()</code> streaming wrapper</td></tr>
+        <tr><td><code>src/lib/api.ts</code></td><td>Frontend SSE reader (<code>streamPost</code>) + JSON fetchers</td></tr>
+        <tr><td><code>src/components/StreamingBrief.tsx</code>, <code>AskAtlas.tsx</code>, <code>NarrativeCard.tsx</code></td><td>UI that consumes the streams</td></tr>
+      </table>
+    </section>
+
+    <footer>Atlas · AI &amp; prompt flow. Companion to the <a href="index.html">product &amp; technical docs</a>. Prompts quoted from <code>backend/app/ai.py</code>.</footer>
+  </main>
+</div>
+</body>
+</html>

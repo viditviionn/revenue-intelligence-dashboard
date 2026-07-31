@@ -290,6 +290,53 @@ async def stream_sentiment_brief() -> AsyncIterator[str]:
         yield text
 
 
+_WORKFLOW_SYSTEM = (
+    "You are Atlas, a RevOps agent drafting a concrete play for the operator to review and "
+    "approve. Be specific and actionable — name dollars, dates, and stakeholders. Base everything "
+    "strictly on the facts given; do not invent details."
+)
+
+_KIND_LABEL = {
+    "churn_save": "churn-save",
+    "expansion": "expansion",
+    "renewal_prep": "renewal prep",
+    "onboarding_nudge": "onboarding activation",
+}
+
+
+async def stream_workflow_draft(workflow_id: str) -> AsyncIterator[str]:
+    """Draft a richer, grounded play for one generated workflow (on demand)."""
+    from . import workflows
+
+    w = workflows.find(workflow_id)
+    if w is None:
+        raise RuntimeError("Workflow not found")
+    acct = next((a for a in data.get_accounts() if a["name"] == w["account"]), None)
+    acct_ctx = ""
+    if acct:
+        acct_ctx = (
+            f"Account: {acct['name']} ({acct['segment']}, {_fmt_usd(acct['arr'])} ARR, "
+            f"health {acct['health_score']}/{acct['health']}, churn risk "
+            f"{acct['churn_risk']*100:.0f}%, NRR {acct['nrr']*100:.0f}%, "
+            f"{acct['seats_active']}/{acct['seats']} seats active, renews in "
+            f"{acct['renewal_in_days']}d, owner {acct['owner']}).\n"
+        )
+    prompt = (
+        f"Play type: {_KIND_LABEL.get(w['kind'], w['kind'])}\n"
+        f"Situation: {w['summary']}\n"
+        f"{acct_ctx}\n"
+        "Draft the play: a 2–3 sentence rationale for why to act now, then 3–4 concrete next "
+        "steps as a bulleted list the account owner can execute this week. Be specific with "
+        "dollars and timing. Start directly, no preamble."
+    )
+    messages = [
+        {"role": "system", "content": _WORKFLOW_SYSTEM},
+        {"role": "user", "content": prompt},
+    ]
+    async for text in _stream_chat(messages, max_tokens=450, temperature=0.3):
+        yield text
+
+
 async def stream_deal_assessment(deal_id: str) -> AsyncIterator[str]:
     """Assess one deal's risk and recommend the single best next action."""
     deal = next((d for d in data.get_deals() if d["id"] == deal_id), None)

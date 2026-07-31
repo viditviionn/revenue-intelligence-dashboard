@@ -21,9 +21,11 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 cp "$SRC"/*.html "$TMP"/
 
+STRIP='s|<br><span[^>]*>Docs generated from commit.*</span>||'
 for f in "$TMP"/*.html; do
-  # Drop any previous stamp, then insert the fresh one before </footer>.
-  sed -i '' '/Docs generated from commit/d' "$f" 2>/dev/null || sed -i '/Docs generated from commit/d' "$f"
+  # Strip any previous stamp span (NOT the whole line — that would delete </footer>),
+  # then insert the fresh one before </footer>.
+  sed -i '' "$STRIP" "$f" 2>/dev/null || sed -i "$STRIP" "$f"
   sed -i '' "s|</footer>|${STAMP}</footer>|" "$f" 2>/dev/null || sed -i "s|</footer>|${STAMP}</footer>|" "$f"
 done
 

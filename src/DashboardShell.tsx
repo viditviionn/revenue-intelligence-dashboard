@@ -5,7 +5,6 @@ import OverviewView from "./components/OverviewView";
 import AccountsView from "./components/AccountsView";
 import DealsView from "./components/DealsView";
 import SentimentView from "./components/SentimentView";
-import SignalsView from "./components/SignalsView";
 import AgentWorkflowPanel from "./components/AgentWorkflowPanel";
 import ForecastView from "./components/ForecastView";
 import RawDataView from "./components/RawDataView";
@@ -35,7 +34,6 @@ export default function DashboardShell() {
             {view === "accounts" && <AccountsView initial={pendingAccount} />}
             {view === "deals" && <DealsView />}
             {view === "sentiment" && <SentimentView />}
-            {view === "signals" && <SignalsView />}
             {view === "workflows" && <AgentWorkflowPanel />}
             {view === "forecasting" && <ForecastView />}
             {view === "rawdata" && <RawDataView />}

@@ -12,7 +12,6 @@ import type {
   PipelineStage,
   Scenario,
   SentimentSignal,
-  Signal,
   TrendPoint,
 } from "../types";
 
@@ -179,19 +178,30 @@ export function streamSentimentBrief(
   return streamPost("/api/sentiment/brief", {}, onText, signal);
 }
 
-export async function fetchSignals(
-  signal?: AbortSignal,
-): Promise<{ count: number; signals: Signal[] }> {
-  const res = await fetch(`${API_BASE}/api/signals`, { signal });
-  if (!res.ok) throw new Error(`Failed to load signals (${res.status})`);
+export async function approveWorkflow(
+  id: string,
+): Promise<{ status: string; run_log?: string }> {
+  const res = await fetch(`${API_BASE}/api/workflows/${id}/approve`, {
+    method: "POST",
+  });
+  if (!res.ok) throw new Error(`Approve failed (${res.status})`);
   return res.json();
 }
 
-export function streamSignalsBrief(
+export async function dismissWorkflow(id: string): Promise<{ status: string }> {
+  const res = await fetch(`${API_BASE}/api/workflows/${id}/dismiss`, {
+    method: "POST",
+  });
+  if (!res.ok) throw new Error(`Dismiss failed (${res.status})`);
+  return res.json();
+}
+
+export function streamWorkflowDraft(
+  id: string,
   onText: (text: string) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  return streamPost("/api/signals/brief", {}, onText, signal);
+  return streamPost(`/api/workflows/${id}/draft`, {}, onText, signal);
 }
 
 export async function analyzeCallNotes(
@@ -292,6 +302,7 @@ export async function fetchDashboard(signal?: AbortSignal): Promise<Dashboard> {
         done: s.done,
       })),
       createdAgo: w.created_ago,
+      runLog: w.run_log ?? null,
     })),
     forecast: d.forecast,
     scenarios: d.scenarios.map((s: any) => ({

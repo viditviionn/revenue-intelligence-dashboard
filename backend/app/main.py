@@ -10,15 +10,18 @@ Endpoints
 from __future__ import annotations
 
 import json
+import logging
 import os
 from typing import AsyncIterator
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from . import ai, analytics, data
+from . import ai, analytics, data, notify, workflows
+
+logger = logging.getLogger("atlas")
 
 app = FastAPI(title="Atlas Revenue Intelligence API", version="0.1.0")
 
@@ -114,6 +117,43 @@ def sentiment() -> dict:
 @app.post("/api/sentiment/brief")
 def sentiment_brief() -> StreamingResponse:
     return _sse(ai.stream_sentiment_brief())
+
+
+@app.get("/api/workflows")
+def workflows_list() -> dict:
+    return {"workflows": workflows.list_workflows()}
+
+
+@app.post("/api/workflows/{workflow_id}/approve")
+def workflow_approve(workflow_id: str) -> dict:
+    w = workflows.find(workflow_id)
+    if w is None:
+        raise HTTPException(status_code=404, detail="workflow not found")
+    log = workflows.run_log_for(w)
+    delivery = notify.notify_workflow_run(w, log)  # fires the real notification
+    full_log = f"{log} · {delivery}"
+    workflows.decide(workflow_id, "approved", full_log)
+    logger.info("workflow run [%s]: %s", workflow_id, full_log)
+    return {"status": "approved", "run_log": full_log}
+
+
+@app.post("/api/workflows/{workflow_id}/dismiss")
+def workflow_dismiss(workflow_id: str) -> dict:
+    if workflows.find(workflow_id) is None:
+        raise HTTPException(status_code=404, detail="workflow not found")
+    workflows.decide(workflow_id, "dismissed", None)
+    return {"status": "dismissed"}
+
+
+@app.post("/api/workflows/{workflow_id}/reset")
+def workflow_reset(workflow_id: str) -> dict:
+    workflows.reset(workflow_id)
+    return {"status": "awaiting_review"}
+
+
+@app.post("/api/workflows/{workflow_id}/draft")
+def workflow_draft(workflow_id: str) -> StreamingResponse:
+    return _sse(ai.stream_workflow_draft(workflow_id))
 
 
 @app.get("/api/deals")

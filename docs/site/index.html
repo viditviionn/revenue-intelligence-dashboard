@@ -84,8 +84,10 @@
       <a href="#deployment">Deployment</a>
       <a href="#stack">Tech Stack</a>
       <div class="grp">Guides</div>
+      <a href="ai.html">AI & Prompt Flow →</a>
       <a href="demo.html">Demo Walkthrough →</a>
       <a href="interview.html">Interview Guide →</a>
+      <a href="codex.html">Codex CLI Tutorial →</a>
     </nav>
   </aside>
 
@@ -215,7 +217,8 @@
         <li><b>KPIs</b> are recomputed on import (ARR = Σ account ARR; NRR = ARR-weighted; gross churn = Won/Lost ratio) with real quarter-over-quarter deltas from CRM close dates.</li>
         <li><b>Dates</b> — 2016–2017 CRM deal dates are compressed into a recent window so the pipeline reads as live.</li>
       </ul>
-      <p>Run: <code>python -m data_import.run --source maven</code></p>
+      <p>Run: <code>python -m data_import.run --source maven</code> (add <code>--deals-limit 0</code> to import every open deal).</p>
+      <div class="note"><b>Pluggable sources.</b> The importer is source-agnostic: <code>--source maven</code> reads the bundled CRM export, while <code>--source ghl</code> targets a live <b>GoHighLevel</b> account — a documented stub whose real v2 / LeadConnector endpoints and field mapping live in <code>source_ghl.py</code>, with <code>synth.py</code> synthesizing any signal fields the CRM doesn't natively carry. Both normalize to the same <code>accounts</code> / <code>deals</code> rows the loader writes, so the API and UI are unchanged.</div>
     </section>
 
     <section id="auth">
@@ -283,7 +286,7 @@ systemctl restart dashboard-api.service</pre>
       </ul>
     </section>
 
-    <footer>Atlas · Revenue Intelligence — product & technical documentation. Generated from the codebase.<br><span style="color:#6b7384;font-size:12px;">Docs generated from commit <code>fd7e1ad</code> · 2026-07-20</span></footer>
+    <footer>Atlas · Revenue Intelligence — product & technical documentation. Generated from the codebase.</footer>
   </main>
 </div>
 </body>

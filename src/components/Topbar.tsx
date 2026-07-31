@@ -6,7 +6,6 @@ const TITLES: Record<View, { title: string; sub: string }> = {
   accounts: { title: "Accounts", sub: "Accounts" },
   deals: { title: "Deal Inspector", sub: "Deals" },
   sentiment: { title: "Sentiment Early-Warning", sub: "Sentiment" },
-  signals: { title: "Signal Feed", sub: "Signal Feed" },
   workflows: { title: "Agent Workflows", sub: "Agent Workflows" },
   forecasting: { title: "Forecasting", sub: "Forecasting" },
   rawdata: { title: "Raw Data", sub: "Raw Data · data dictionary" },

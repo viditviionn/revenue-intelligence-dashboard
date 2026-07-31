@@ -12,6 +12,7 @@ import {
   MessagesSquare,
   ChevronDown,
   ChevronUp,
+  AlertTriangle,
 } from "lucide-react";
 import type { Comm, SentimentSignal } from "../types";
 import { fetchSentiment, streamSentimentBrief } from "../lib/api";
@@ -153,6 +154,8 @@ export default function SentimentView() {
     );
   }
 
+  const leading = data.accounts.filter((s) => s.earlyWarning);
+
   return (
     <section>
       <div className="section-head" style={{ marginBottom: 14 }}>
@@ -167,6 +170,46 @@ export default function SentimentView() {
       <div style={{ marginBottom: 18 }}>
         <SentimentBrief />
       </div>
+
+      {leading.length > 0 && (
+        <div className="card card-pad ew-callout" style={{ marginBottom: 18 }}>
+          <div className="chart-head">
+            <div>
+              <h3 style={{ fontSize: 14 }}>
+                <AlertTriangle
+                  size={15}
+                  style={{ verticalAlign: -2, marginRight: 7, color: "var(--warn)" }}
+                />
+                Leading indicators
+                <span className="ew-count">{leading.length}</span>
+              </h3>
+              <div style={{ color: "var(--text-faint)", fontSize: 12 }}>
+                Sentiment sliding while product usage is still healthy — act before it
+                shows up in the metrics
+              </div>
+            </div>
+          </div>
+          <div className="ew-grid">
+            {leading.map((s) => (
+              <button
+                key={s.account}
+                className="ew-card"
+                onClick={() => setOpen(s.account)}
+                title="Show recent communications"
+              >
+                <div className="ew-card-top">
+                  <span className="ew-card-name">{s.account}</span>
+                  <span className="ew-card-score">{s.score}</span>
+                </div>
+                <div className="ew-card-sub">
+                  {s.segment} · usage {s.usage}/100 · {formatCurrency(s.arr)} ARR
+                </div>
+                <div className="ew-card-latest">“{s.latest}”</div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="card">
         <div className="sentiment-list">

@@ -3,22 +3,10 @@ export type View =
   | "accounts"
   | "deals"
   | "sentiment"
-  | "signals"
   | "workflows"
   | "forecasting"
   | "rawdata";
 
-export interface Signal {
-  id: string;
-  account: string;
-  owner: string;
-  arr: number;
-  type: string;
-  polarity: "positive" | "neutral" | "negative";
-  severity: "high" | "medium" | "low";
-  date: string;
-  text: string;
-}
 
 export interface Comm {
   date: string;
@@ -211,4 +199,6 @@ export interface AgentWorkflow {
   recommendedAction: string;
   steps: AgentStep[];
   createdAgo: string;
+  /** The recorded action from an approved & run play; null until run. */
+  runLog?: string | null;
 }

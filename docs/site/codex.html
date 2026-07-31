@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Atlas · Coding with OpenAI Codex CLI — Tutorial</title>
+<style>
+  :root{
+    --bg:#0b0e14;--bg-elev:#11151f;--panel:#151a26;--panel-2:#1a2030;
+    --border:#232a3a;--border-strong:#2e3650;--text:#e6e9f2;--text-dim:#9aa3b8;
+    --text-faint:#6b7384;--brand:#6366f1;--brand-soft:rgba(99,102,241,.14);
+    --accent:#22d3ee;--good:#34d399;--warn:#fbbf24;--bad:#f87171;--violet:#a78bfa;
+    --radius:14px;--mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{
+    background:radial-gradient(1200px 600px at 80% -10%,#161b2b 0%,var(--bg) 55%);
+    color:var(--text);font:15px/1.62 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:#a9b0ff;text-decoration:none;}
+  a:hover{text-decoration:underline;}
+  .wrap{display:grid;grid-template-columns:264px 1fr;max-width:1280px;margin:0 auto;min-height:100vh;}
+  aside{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;
+    border-right:1px solid var(--border);padding:22px 16px;background:var(--bg-elev);}
+  .brand{display:flex;align-items:center;gap:11px;padding:4px 8px 18px;}
+  .mark{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--brand),#8b5cf6);
+    display:grid;place-items:center;color:#fff;font-weight:800;flex:none;}
+  .brand b{font-size:15px;letter-spacing:-.02em;}
+  .brand small{display:block;color:var(--text-faint);font-size:11px;}
+  nav a{display:block;color:var(--text-dim);padding:6px 10px;border-radius:8px;font-size:13.5px;}
+  nav a:hover{background:var(--panel);color:var(--text);text-decoration:none;}
+  nav .grp{color:var(--text-faint);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;padding:14px 10px 5px;}
+  main{padding:40px 48px 90px;min-width:0;}
+  h1{font-size:30px;letter-spacing:-.02em;margin:0 0 6px;}
+  .lede{color:var(--text-dim);font-size:16px;max-width:72ch;margin:0 0 10px;}
+  h2{font-size:21px;letter-spacing:-.01em;margin:44px 0 12px;padding-top:12px;border-top:1px solid var(--border);}
+  h3{font-size:16px;margin:26px 0 8px;color:#cdd3e6;}
+  p{max-width:74ch;}
+  section:first-of-type h2{border-top:0;}
+  code{font-family:var(--mono);font-size:.87em;background:var(--panel-2);padding:1.5px 6px;border-radius:6px;color:#e6e9f2;}
+  pre{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px 18px;overflow:auto;
+    font-family:var(--mono);font-size:12.5px;line-height:1.6;color:#cfd6ea;}
+  pre code{background:none;padding:0;}
+  .cmt{color:var(--text-faint);}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin:12px 0;}
+  th,td{text-align:left;padding:8px 11px;border-bottom:1px solid var(--border);vertical-align:top;}
+  th{color:var(--text-faint);text-transform:uppercase;letter-spacing:.04em;font-size:10.5px;}
+  td code{font-size:12px;}
+  ul,ol{max-width:74ch;padding-left:20px;}
+  li{margin:5px 0;}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;margin:14px 0;}
+  .pill{display:inline-block;font:600 11px var(--mono);padding:2px 8px;border-radius:6px;background:var(--brand-soft);color:#c7caff;}
+  .note{border-left:3px solid var(--brand);background:var(--brand-soft);padding:10px 14px;border-radius:0 10px 10px 0;margin:14px 0;max-width:74ch;}
+  .note.warn{border-left-color:var(--warn);background:rgba(251,191,36,.12);}
+  .note.good{border-left-color:var(--good);background:rgba(52,211,153,.12);}
+  kbd{font-family:var(--mono);font-size:.78em;background:var(--panel-2);border:1px solid var(--border-strong);
+    border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:#e6e9f2;}
+  .step{display:flex;gap:13px;align-items:flex-start;margin:16px 0;}
+  .step .n{width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;font-weight:700;font-size:13px;
+    display:grid;place-items:center;flex:none;margin-top:1px;}
+  .step .b{min-width:0;flex:1;}
+  .step .b>*:first-child{margin-top:0;}
+  .m-auto{color:var(--warn);} .m-ro{color:var(--good);} .m-full{color:var(--bad);}
+  footer{color:var(--text-faint);font-size:12.5px;margin-top:50px;padding-top:16px;border-top:1px solid var(--border);}
+  @media(max-width:860px){.wrap{grid-template-columns:1fr;}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--border);}main{padding:28px 20px 70px;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <div class="brand"><div class="mark">A</div><div><b>Atlas</b><small>Codex CLI Tutorial</small></div></div>
+    <nav>
+      <div class="grp">Tutorial</div>
+      <a href="#what">What is Codex CLI</a>
+      <a href="#install">1 · Install</a>
+      <a href="#auth">2 · Authenticate</a>
+      <a href="#first">3 · Your first session</a>
+      <a href="#safety">4 · Approval & sandbox</a>
+      <a href="#commands">5 · Slash commands</a>
+      <a href="#agents">6 · AGENTS.md</a>
+      <a href="#automation">7 · Automation (exec)</a>
+      <a href="#config">8 · Configuration</a>
+      <a href="#more">9 · MCP, resume, models</a>
+      <a href="#example">10 · Worked example</a>
+      <a href="#tips">Tips & gotchas</a>
+      <div class="grp">Docs</div>
+      <a href="index.html">← Product & Tech Docs</a>
+      <a href="demo.html">Demo Walkthrough</a>
+      <a href="interview.html">Interview Guide</a>
+      <a href="ai.html">AI & Prompt Flow</a>
+    </nav>
+  </aside>
+
+  <main>
+    <h1>Coding with OpenAI Codex CLI</h1>
+    <p class="lede">A hands-on tutorial for the <b>Codex CLI</b> — OpenAI's open-source terminal coding agent. Install it, sign in, and let it read, edit, and run code in your project under a permission model you control. Examples use this repo (<code>revenue-intelligence-dashboard</code>) as the working project.</p>
+    <p style="color:var(--text-faint);font-size:13px;">Companion to the <a href="index.html">product &amp; technical docs</a>. Codex is an OpenAI product; commands below reflect the official docs at the time of writing — run <code>codex --help</code> for the exact set on your version.</p>
+
+    <section id="what">
+      <h2>What is Codex CLI</h2>
+      <p>Codex CLI is a command-line coding agent that runs <b>locally</b> in your terminal. You describe a task in plain English; Codex reads your files, proposes and makes edits, and can run commands (build, test, git) — pausing to ask permission according to the mode you set. It works in any git repo, keeps you in the loop with diffs, and can also run fully non-interactively for CI.</p>
+      <div class="card">
+        <b>The loop</b>
+        <ul>
+          <li><b>You</b> — describe the task ("add a dark-mode toggle", "fix the failing test").</li>
+          <li><b>Codex</b> — explores the repo, reasons, edits files, runs commands.</li>
+          <li><b>Approvals</b> — it asks before doing anything outside its allowed scope (writing outside the workspace, network, etc.).</li>
+          <li><b>You review</b> — inspect the diff, approve, refine, or revert. Nothing is committed unless you say so.</li>
+        </ul>
+      </div>
+      <p>Think of it as a pair-programmer that lives in your terminal — closest in spirit to Claude Code, from OpenAI.</p>
+    </section>
+
+    <section id="install">
+      <h2>1 · Install</h2>
+      <p>Requires <b>Node.js 18+</b> (for the npm install) on macOS, Linux, or Windows (WSL recommended). Pick one:</p>
+      <pre><span class="cmt"># npm (most common)</span>
+npm install -g @openai/codex
+
+<span class="cmt"># Homebrew (macOS)</span>
+brew install --cask codex
+
+<span class="cmt"># Install script</span>
+curl -fsSL https://chatgpt.com/codex/install.sh | sh</pre>
+      <p>Verify:</p>
+      <pre>codex --version
+codex --help</pre>
+    </section>
+
+    <section id="auth">
+      <h2>2 · Authenticate</h2>
+      <p>Two sign-in paths — they differ in billing, data handling, and which features unlock.</p>
+      <table>
+        <tr><th>Method</th><th>Best for</th><th>Notes</th></tr>
+        <tr><td><b>Sign in with ChatGPT</b> <span class="pill">recommended</span></td><td>Everyday interactive coding</td><td>Uses your ChatGPT plan (Plus / Pro / Team / Enterprise) and included credits; unlocks credit-based features. Follows your ChatGPT workspace permissions &amp; retention.</td></tr>
+        <tr><td><b>API key</b></td><td>CI/CD, scripts, headless</td><td>Billed to your API organization; follows API org retention &amp; data-sharing settings. Best for programmatic use.</td></tr>
+      </table>
+      <h3>ChatGPT sign-in</h3>
+      <pre><span class="cmt"># Launch Codex, then choose "Sign in with ChatGPT" — or:</span>
+codex login</pre>
+      <p>This opens a browser to authorize, then returns to the terminal.</p>
+      <h3>API key</h3>
+      <pre><span class="cmt"># Option A — environment variable</span>
+export OPENAI_API_KEY="sk-..."
+
+<span class="cmt"># Option B — store it with Codex</span>
+codex login --api-key "sk-..."</pre>
+      <p>Credentials are cached locally at <code>~/.codex/auth.json</code> (or your OS keyring — configurable via <code>cli_auth_credentials_store</code> = <code>file</code> | <code>keyring</code> | <code>auto</code>).</p>
+      <div class="note warn"><b>Gotcha:</b> if you're signed in with ChatGPT, a stray <code>OPENAI_API_KEY</code> in your environment can conflict. Pick one auth path per shell; run <code>codex logout</code> to switch.</div>
+    </section>
+
+    <section id="first">
+      <h2>3 · Your first session</h2>
+      <div class="step"><div class="n">1</div><div class="b">
+        <b>Open your project.</b> Always start Codex from the repo root so it scopes to your code.
+        <pre>cd ~/coding/RevenueIntelligence
+codex</pre>
+      </div></div>
+      <div class="step"><div class="n">2</div><div class="b">
+        <b>Describe the task.</b> Type a plain-English prompt at the Codex prompt:
+        <pre>&gt; Add a "Last updated" timestamp to the dashboard header,
+  reading it from the /api/health response.</pre>
+      </div></div>
+      <div class="step"><div class="n">3</div><div class="b">
+        <b>Watch it work.</b> Codex explores relevant files, explains its plan, and proposes edits. It runs read-only commands freely and <b>asks before</b> anything riskier (writing outside the repo, network, destructive shell).
+      </div></div>
+      <div class="step"><div class="n">4</div><div class="b">
+        <b>Review the diff.</b> Codex shows changed files as a diff. Use <kbd>/review</kbd> to have it critique its own changes, and <kbd>/diff</kbd> to see the full patch. Approve, ask for revisions, or reject.
+      </div></div>
+      <div class="step"><div class="n">5</div><div class="b">
+        <b>Verify, then commit.</b> Ask it to run your build/tests (<code>npm run build</code>), then commit yourself — Codex won't push or commit unless you tell it to.
+      </div></div>
+      <div class="note good">Tip: small, specific prompts beat big vague ones. "Fix the TypeScript error in <code>SentimentView.tsx</code>" lands better than "clean up the code."</div>
+    </section>
+
+    <section id="safety">
+      <h2>4 · Approval &amp; sandbox modes</h2>
+      <p>This is the most important concept: <b>how much autonomy Codex has</b>. There are two dials — the <b>approval mode</b> (when it asks you) and the <b>sandbox</b> (what it's technically allowed to touch).</p>
+      <h3>Approval modes</h3>
+      <table>
+        <tr><th>Mode</th><th>Behavior</th></tr>
+        <tr><td><b class="m-ro">Read-only</b></td><td>Consultative — Codex can read and plan but makes no edits or commands without asking. Safest; good for exploring an unfamiliar repo.</td></tr>
+        <tr><td><b class="m-auto">Auto</b> <span class="pill">default</span></td><td>Reads, edits, and runs commands <b>within the working directory</b> on its own; asks before anything outside that scope. The everyday setting.</td></tr>
+        <tr><td><b class="m-full">Full Access</b></td><td>Broad autonomy including network access and commands outside the workspace. Powerful but risky — use only in a sandbox/VM you trust.</td></tr>
+      </table>
+      <p>Switch mid-session without restarting:</p>
+      <pre>/mode          <span class="cmt"># cycle approval mode</span>
+/approvals     <span class="cmt"># or configure what Codex may do</span></pre>
+      <h3>Sandbox modes (the hard boundary)</h3>
+      <p>Set in config as <code>sandbox_mode</code>:</p>
+      <table>
+        <tr><th>Value</th><th>Meaning</th></tr>
+        <tr><td><code>read-only</code></td><td>Codex can read files but not write or execute.</td></tr>
+        <tr><td><code>workspace-write</code></td><td>Read/write/execute limited to the current workspace. Network off by default.</td></tr>
+        <tr><td><code>danger-full-access</code></td><td>No sandboxing — full filesystem &amp; network. Only in disposable environments.</td></tr>
+      </table>
+      <p>Allow network while keeping writes scoped to the workspace:</p>
+      <pre>[sandbox_workspace_write]
+network_access = true</pre>
+      <div class="note warn"><b>Rule of thumb:</b> stay in <b>Auto</b> + <code>workspace-write</code> for normal work. Reach for Full Access / <code>danger-full-access</code> only inside a container or throwaway VM.</div>
+    </section>
+
+    <section id="commands">
+      <h2>5 · Slash commands</h2>
+      <p>Type these inside an interactive session:</p>
+      <table>
+        <tr><th>Command</th><th>Does</th></tr>
+        <tr><td><code>/model</code></td><td>Pick the reasoning model and effort level.</td></tr>
+        <tr><td><code>/mode</code>, <code>/approvals</code>, <code>/permissions</code></td><td>Change the approval mode / what Codex may do.</td></tr>
+        <tr><td><code>/review</code></td><td>Have Codex review the current changes for bugs and issues.</td></tr>
+        <tr><td><code>/diff</code></td><td>Show the full diff of pending changes.</td></tr>
+        <tr><td><code>/init</code></td><td>Generate an <code>AGENTS.md</code> for the repo (see §6).</td></tr>
+        <tr><td><code>/status</code></td><td>Show the session's model, mode, and config.</td></tr>
+        <tr><td><code>/clear</code></td><td>Clear the conversation context and start fresh.</td></tr>
+      </table>
+      <p>Run <code>/help</code> in-session for the full, version-specific list.</p>
+    </section>
+
+    <section id="agents">
+      <h2>6 · AGENTS.md — teach Codex your project</h2>
+      <p><code>AGENTS.md</code> is a plain-Markdown instructions file Codex reads automatically (the OpenAI analog of <code>CLAUDE.md</code>). Put project conventions there so you don't repeat them every session: build/test commands, code style, architecture notes, "do / don't" rules.</p>
+      <pre><span class="cmt"># generate a starter from your repo</span>
+codex
+&gt; /init</pre>
+      <p>A good <code>AGENTS.md</code> for this repo might say:</p>
+      <pre><span class="cmt"># AGENTS.md</span>
+- Frontend: React 18 + TypeScript (strict), Vite. Build: `npm run build`.
+- Backend: FastAPI in `backend/app`. Run: `uvicorn app.main:app --reload`.
+- AI endpoints stream Server-Sent Events; keep answers grounded in the data snapshot.
+- Do NOT commit or push unless asked. Never edit files under `dist/`.
+- Match the existing hand-rolled CSS design system in `src/index.css`.</pre>
+      <p>Codex merges instructions from nested <code>AGENTS.md</code> files (repo root, subfolders) and your global config.</p>
+    </section>
+
+    <section id="automation">
+      <h2>7 · Automation — <code>codex exec</code></h2>
+      <p>For scripts, git hooks, and CI, run Codex <b>non-interactively</b>: it takes a prompt, does the work, and exits.</p>
+      <pre><span class="cmt"># one-shot task, no TUI</span>
+codex exec "Update the OpenAPI examples in backend/app to match the current routes"
+
+<span class="cmt"># pipe a prompt in</span>
+echo "Bump the version in package.json and update the changelog" | codex exec</pre>
+      <p>In CI, authenticate with an <b>API key</b> (not ChatGPT sign-in) and pin the autonomy explicitly:</p>
+      <pre><span class="cmt"># GitHub Actions step (sketch)</span>
+env:
+  OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+run: |
+  npm install -g @openai/codex
+  codex exec --sandbox workspace-write \
+    "Fix any failing unit tests and explain each change"</pre>
+      <div class="note warn">Treat <code>codex exec</code> in CI like any powerful automation: scope the sandbox, review its diffs in the PR, and never give it <code>danger-full-access</code> against a repo you care about.</div>
+    </section>
+
+    <section id="config">
+      <h2>8 · Configuration — <code>~/.codex/config.toml</code></h2>
+      <p>Global defaults live in <code>~/.codex/config.toml</code>. Common keys:</p>
+      <pre><span class="cmt"># ~/.codex/config.toml</span>
+model          = "gpt-5-codex"        <span class="cmt"># default reasoning model</span>
+approval_policy = "on-request"        <span class="cmt"># untrusted | on-request | never | (granular)</span>
+sandbox_mode    = "workspace-write"   <span class="cmt"># read-only | workspace-write | danger-full-access</span>
+
+[sandbox_workspace_write]
+network_access = false</pre>
+      <h3>Profiles</h3>
+      <p>Keep separate settings per context (e.g. a locked-down CI profile) and select one at launch:</p>
+      <pre><span class="cmt"># ~/.codex/prod.config.toml has stricter settings</span>
+codex --profile prod          <span class="cmt"># or -p prod</span></pre>
+      <p>Anything in config can also be overridden per-run with flags (see <code>codex --help</code>).</p>
+    </section>
+
+    <section id="more">
+      <h2>9 · MCP, resume &amp; models</h2>
+      <ul>
+        <li><b>Resume a session</b> — pick up where you left off: <code>codex resume</code>.</li>
+        <li><b>MCP servers</b> — extend Codex with external tools (databases, search, your own APIs) via the Model Context Protocol: <code>codex mcp</code> to add/manage servers, then Codex can call those tools mid-task.</li>
+        <li><b>Model &amp; effort</b> — choose per session with <code>/model</code>, or set a default via the <code>model</code> key in config. Higher-effort models reason more (slower, better on hard tasks); lower-effort are faster for routine edits.</li>
+        <li><b>Review workflow</b> — <code>/review</code> makes Codex critique a diff before you commit; useful as a second pass on its own work.</li>
+      </ul>
+    </section>
+
+    <section id="example">
+      <h2>10 · Worked example — a feature in this repo</h2>
+      <p>End-to-end, using Atlas as the project:</p>
+      <div class="step"><div class="n">1</div><div class="b"><pre>cd ~/coding/RevenueIntelligence
+codex                       <span class="cmt"># starts in Auto + workspace-write</span></pre></div></div>
+      <div class="step"><div class="n">2</div><div class="b">Prompt it:
+        <pre>&gt; Add a CSV export button to the Accounts table that downloads
+  the currently filtered rows. Keep the existing design system.</pre></div></div>
+      <div class="step"><div class="n">3</div><div class="b">Codex finds <code>AccountsTable.tsx</code>, adds the button + a CSV helper, and shows the diff. You run <kbd>/review</kbd>, then ask it to <code>npm run build</code>.</div></div>
+      <div class="step"><div class="n">4</div><div class="b">It reports the build passing. You eyeball the diff, tweak wording in one prompt, then commit yourself:
+        <pre>git add -A &amp;&amp; git commit -m "Accounts: CSV export of filtered rows"</pre></div></div>
+      <p>That's the whole loop — describe, let it work within a scoped sandbox, review, verify, commit.</p>
+    </section>
+
+    <section id="tips">
+      <h2>Tips &amp; gotchas</h2>
+      <ul>
+        <li><b>Start narrow.</b> One concrete change per prompt; chain them. Big "refactor everything" asks are where agents go off the rails.</li>
+        <li><b>Let it read first.</b> Ask "how does the sentiment feature work?" before asking it to change it — grounding improves edits.</li>
+        <li><b>Keep <code>AGENTS.md</code> current.</b> It's the cheapest way to stop repeating yourself and to prevent unwanted actions (e.g. "never touch <code>dist/</code>").</li>
+        <li><b>Match auth to context.</b> ChatGPT sign-in for interactive work; API key for CI. Don't mix them in one shell.</li>
+        <li><b>Diffs are your safety net.</b> Codex doesn't commit or push on its own — review before you do.</li>
+        <li><b>Sandbox down, not up.</b> Prefer <code>workspace-write</code>; only grant network or full access when a task truly needs it, ideally in a container.</li>
+        <li><b>When stuck,</b> <code>/clear</code> to reset context, or <code>codex resume</code> to continue a prior session.</li>
+      </ul>
+      <div class="note">Authoritative reference: OpenAI's Codex docs (<a href="https://developers.openai.com/codex/cli">developers.openai.com/codex</a>) and the open-source repo (<a href="https://github.com/openai/codex">github.com/openai/codex</a>). Flags and commands evolve — <code>codex --help</code> and <code>/help</code> are the source of truth for your installed version.</div>
+    </section>
+
+    <footer>Atlas · Coding with OpenAI Codex CLI — tutorial. Companion to the <a href="index.html">product &amp; technical docs</a>.</footer>
+  </main>
+</div>
+</body>
+</html>
