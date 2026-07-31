@@ -13,6 +13,7 @@ import type {
   Scenario,
   SentimentSignal,
   TrendPoint,
+  WorkflowArtifact,
 } from "../types";
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "";
@@ -180,11 +181,21 @@ export function streamSentimentBrief(
 
 export async function approveWorkflow(
   id: string,
-): Promise<{ status: string; run_log?: string }> {
+): Promise<{ status: string; run_log?: string; artifact?: WorkflowArtifact | null }> {
   const res = await fetch(`${API_BASE}/api/workflows/${id}/approve`, {
     method: "POST",
   });
   if (!res.ok) throw new Error(`Approve failed (${res.status})`);
+  return res.json();
+}
+
+export async function prepareWorkflow(
+  id: string,
+): Promise<{ artifact: WorkflowArtifact | null }> {
+  const res = await fetch(`${API_BASE}/api/workflows/${id}/prepare`, {
+    method: "POST",
+  });
+  if (!res.ok) throw new Error(`Prepare failed (${res.status})`);
   return res.json();
 }
 
@@ -198,10 +209,16 @@ export async function dismissWorkflow(id: string): Promise<{ status: string }> {
 
 export function streamWorkflowDraft(
   id: string,
+  instruction: string,
   onText: (text: string) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  return streamPost(`/api/workflows/${id}/draft`, {}, onText, signal);
+  return streamPost(
+    `/api/workflows/${id}/draft`,
+    { instruction: instruction || null },
+    onText,
+    signal,
+  );
 }
 
 export async function analyzeCallNotes(
@@ -303,6 +320,7 @@ export async function fetchDashboard(signal?: AbortSignal): Promise<Dashboard> {
       })),
       createdAgo: w.created_ago,
       runLog: w.run_log ?? null,
+      artifact: w.artifact ?? null,
     })),
     forecast: d.forecast,
     scenarios: d.scenarios.map((s: any) => ({

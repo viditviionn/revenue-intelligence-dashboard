@@ -58,6 +58,10 @@ class DealAssessRequest(BaseModel):
     deal_id: str
 
 
+class DraftRequest(BaseModel):
+    instruction: str | None = None
+
+
 def _sse(gen: AsyncIterator[str]) -> StreamingResponse:
     """Wrap a text generator as a Server-Sent Events stream of JSON chunks."""
 
@@ -132,9 +136,17 @@ def workflow_approve(workflow_id: str) -> dict:
     log = workflows.run_log_for(w)
     delivery = notify.notify_workflow_run(w, log)  # fires the real notification
     full_log = f"{log} · {delivery}"
-    workflows.decide(workflow_id, "approved", full_log)
+    artifact = workflows.apply_approval(w, full_log)  # persist + generate + closed loop
     logger.info("workflow run [%s]: %s", workflow_id, full_log)
-    return {"status": "approved", "run_log": full_log}
+    return {"status": "approved", "run_log": full_log, "artifact": artifact}
+
+
+@app.post("/api/workflows/{workflow_id}/prepare")
+def workflow_prepare(workflow_id: str) -> dict:
+    artifact = workflows.prepare(workflow_id)
+    if artifact is None:
+        raise HTTPException(status_code=404, detail="workflow not found")
+    return {"artifact": artifact}
 
 
 @app.post("/api/workflows/{workflow_id}/dismiss")
@@ -152,8 +164,8 @@ def workflow_reset(workflow_id: str) -> dict:
 
 
 @app.post("/api/workflows/{workflow_id}/draft")
-def workflow_draft(workflow_id: str) -> StreamingResponse:
-    return _sse(ai.stream_workflow_draft(workflow_id))
+def workflow_draft(workflow_id: str, req: DraftRequest = DraftRequest()) -> StreamingResponse:
+    return _sse(ai.stream_workflow_draft(workflow_id, req.instruction))
 
 
 @app.get("/api/deals")

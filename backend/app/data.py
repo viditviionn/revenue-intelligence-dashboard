@@ -42,11 +42,18 @@ def _days_until(iso: str) -> int:
 def get_kpis() -> list[dict]:
     with SessionLocal() as s:
         rows = s.scalars(select(models.Kpi).order_by(models.Kpi.pk)).all()
-    return [
+    kpis = [
         {"label": r.label, "key": r.key, "value": r.value, "delta": r.delta,
          "good_direction": r.good_direction, "format": r.format}
         for r in rows
     ]
+    # Move the headline ARR by the sum of approved-expansion uplifts (closed loop).
+    arr_delta = sum(t["arr_delta"] for t in _adjustments_by_account().values())
+    if arr_delta:
+        for k in kpis:
+            if k["key"] == "arr":
+                k["value"] += arr_delta
+    return kpis
 
 
 def get_mrr_trend() -> list[dict]:
@@ -85,7 +92,9 @@ def get_scenarios() -> list[dict]:
     ]
 
 
-def get_accounts() -> list[dict]:
+def get_accounts_base() -> list[dict]:
+    """Raw accounts as seeded — no workflow adjustments. Used by workflow
+    generation so the queue stays stable after a play is approved."""
     with SessionLocal() as s:
         rows = s.scalars(select(models.Account).order_by(models.Account.pk)).all()
     return [
@@ -110,6 +119,51 @@ def get_accounts() -> list[dict]:
         }
         for r in rows
     ]
+
+
+def _adjustments_by_account() -> dict[str, dict]:
+    """Sum every approved workflow's deltas per account name."""
+    totals: dict[str, dict] = {}
+    with SessionLocal() as s:
+        for adj in s.scalars(select(models.AccountAdjustment)).all():
+            t = totals.setdefault(adj.account, {
+                "arr_delta": 0, "churn_risk_delta": 0.0, "health_delta": 0,
+                "usage_delta": 0, "seats_delta": 0, "seats_active_delta": 0,
+                "expansion_delta": 0,
+            })
+            t["arr_delta"] += adj.arr_delta
+            t["churn_risk_delta"] += adj.churn_risk_delta
+            t["health_delta"] += adj.health_delta
+            t["usage_delta"] += adj.usage_delta
+            t["seats_delta"] += adj.seats_delta
+            t["seats_active_delta"] += adj.seats_active_delta
+            t["expansion_delta"] += adj.expansion_delta
+    return totals
+
+
+def _clamp(v, lo, hi):
+    return max(lo, min(hi, v))
+
+
+def get_accounts() -> list[dict]:
+    """Accounts with approved-workflow adjustments overlaid (the closed loop)."""
+    accounts = get_accounts_base()
+    adjustments = _adjustments_by_account()
+    if not adjustments:
+        return accounts
+    for a in accounts:
+        adj = adjustments.get(a["name"])
+        if not adj:
+            continue
+        a["arr"] = max(0, a["arr"] + adj["arr_delta"])
+        a["churn_risk"] = round(_clamp(a["churn_risk"] + adj["churn_risk_delta"], 0.0, 1.0), 2)
+        a["health_score"] = int(_clamp(a["health_score"] + adj["health_delta"], 0, 100))
+        a["health"] = _band(a["health_score"])
+        a["usage"] = int(_clamp(a["usage"] + adj["usage_delta"], 0, 100))
+        a["seats"] = max(0, a["seats"] + adj["seats_delta"])
+        a["seats_active"] = int(_clamp(a["seats_active"] + adj["seats_active_delta"], 0, a["seats"]))
+        a["expansion_potential"] = max(0, a["expansion_potential"] + adj["expansion_delta"])
+    return accounts
 
 
 def get_workflows() -> list[dict]:

@@ -8,22 +8,37 @@ import {
   Sparkles,
   CalendarClock,
   AlertCircle,
+  FileText,
   X,
 } from "lucide-react";
-import type { AgentWorkflow, WorkflowKind, WorkflowStatus } from "../types";
-import { useDashboard } from "../lib/dashboard";
+import type {
+  AgentWorkflow,
+  WorkflowArtifact,
+  WorkflowKind,
+  WorkflowStatus,
+} from "../types";
+import { useDashboard, useDashboardRefresh } from "../lib/dashboard";
 import {
   approveWorkflow,
   dismissWorkflow,
+  prepareWorkflow,
   streamWorkflowDraft,
 } from "../lib/api";
 import { formatCurrency, formatPercent } from "../lib/format";
+import WorkflowArtifactDrawer from "./WorkflowArtifactDrawer";
 
 const KIND_META: Record<WorkflowKind, { label: string; icon: typeof Bot }> = {
   churn_save: { label: "Churn save", icon: ShieldAlert },
   expansion: { label: "Expansion", icon: TrendingUp },
   renewal_prep: { label: "Renewal prep", icon: CalendarClock },
   onboarding_nudge: { label: "Onboarding", icon: Sparkles },
+};
+
+const DELIVERABLE_NOUN: Record<WorkflowKind, string> = {
+  churn_save: "brief",
+  expansion: "quote",
+  renewal_prep: "brief",
+  onboarding_nudge: "plan",
 };
 
 const STATUS_LABEL: Record<WorkflowStatus, string> = {
@@ -39,7 +54,6 @@ function StepRail({ wf }: { wf: AgentWorkflow }) {
     wf.status === "running" || wf.status === "awaiting_review"
       ? wf.steps.findIndex((s) => !s.done)
       : -1;
-
   return (
     <div className="steps">
       <div className="steps-title">Agent trace</div>
@@ -67,17 +81,28 @@ function StepRail({ wf }: { wf: AgentWorkflow }) {
 interface CardProps {
   wf: AgentWorkflow;
   busy: boolean;
+  preparing: boolean;
   onApprove: (id: string) => void;
   onDismiss: (id: string) => void;
+  onDeliverable: (wf: AgentWorkflow) => void;
 }
 
-function WorkflowCard({ wf, busy, onApprove, onDismiss }: CardProps) {
+function WorkflowCard({
+  wf,
+  busy,
+  preparing,
+  onApprove,
+  onDismiss,
+  onDeliverable,
+}: CardProps) {
   const meta = KIND_META[wf.kind];
   const Icon = meta.icon;
   const decided = wf.status === "approved" || wf.status === "dismissed";
   const impactPositive = wf.impact >= 0;
+  const noun = DELIVERABLE_NOUN[wf.kind];
 
   const [draft, setDraft] = useState("");
+  const [instruction, setInstruction] = useState("");
   const [drafting, setDrafting] = useState<
     "idle" | "streaming" | "done" | "error"
   >("idle");
@@ -92,6 +117,7 @@ function WorkflowCard({ wf, busy, onApprove, onDismiss }: CardProps) {
     try {
       await streamWorkflowDraft(
         wf.id,
+        instruction,
         (chunk) => setDraft((t) => t + chunk),
         ctrl.signal,
       );
@@ -135,23 +161,6 @@ function WorkflowCard({ wf, busy, onApprove, onDismiss }: CardProps) {
           {wf.recommendedAction}
         </div>
 
-        {drafting !== "idle" && (
-          <div className={`wf-draft${drafting === "error" ? " err" : ""}`}>
-            <div className="wf-draft-head">
-              {drafting === "error" ? (
-                <AlertCircle size={12} />
-              ) : (
-                <Sparkles size={12} />
-              )}
-              AI-drafted play
-            </div>
-            <div className="wf-draft-body">
-              {draft}
-              {drafting === "streaming" && <span className="caret" />}
-            </div>
-          </div>
-        )}
-
         {wf.runLog && (
           <div className="wf-runlog">
             <Check size={13} /> {wf.runLog}
@@ -193,6 +202,18 @@ function WorkflowCard({ wf, busy, onApprove, onDismiss }: CardProps) {
             {wf.status === "approved" ? "Approved" : "Approve & run"}
           </button>
           <button
+            className="btn"
+            disabled={preparing}
+            onClick={() => onDeliverable(wf)}
+          >
+            {preparing ? (
+              <Loader2 size={14} className="spin" />
+            ) : (
+              <FileText size={14} />
+            )}
+            {wf.artifact ? `View ${noun}` : `Prepare ${noun}`}
+          </button>
+          <button
             className="btn ghost"
             disabled={decided || busy}
             onClick={() => onDismiss(wf.id)}
@@ -200,15 +221,57 @@ function WorkflowCard({ wf, busy, onApprove, onDismiss }: CardProps) {
             <X size={14} />
             Dismiss
           </button>
+        </div>
+
+        <div className="wf-draft-tools">
+          <input
+            className="wf-draft-input"
+            placeholder="Instructions for the AI (optional) — e.g. write it as a Slack note to the AE"
+            value={instruction}
+            onChange={(e) => setInstruction(e.target.value)}
+            disabled={drafting === "streaming"}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") draftPlay();
+            }}
+          />
           <button
             className="btn ghost"
-            disabled={decided || drafting === "streaming"}
+            disabled={drafting === "streaming"}
             onClick={draftPlay}
           >
             <Sparkles size={14} />
             {drafting === "streaming" ? "Drafting…" : "Draft with AI"}
           </button>
         </div>
+
+        {drafting !== "idle" && (
+          <div className={`wf-draft${drafting === "error" ? " err" : ""}`}>
+            <div className="wf-draft-head">
+              {drafting === "error" ? (
+                <AlertCircle size={12} />
+              ) : (
+                <Sparkles size={12} />
+              )}
+              AI-drafted play
+              {drafting === "done" && (
+                <span className="wf-draft-hint">· editable</span>
+              )}
+            </div>
+            {drafting === "done" ? (
+              <textarea
+                className="wf-draft-edit"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                rows={Math.min(14, Math.max(4, draft.split("\n").length + 1))}
+              />
+            ) : (
+              <div className="wf-draft-body">
+                {draft}
+                {drafting === "streaming" && <span className="caret" />}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <StepRail wf={wf} />
@@ -218,32 +281,35 @@ function WorkflowCard({ wf, busy, onApprove, onDismiss }: CardProps) {
 
 export default function AgentWorkflowPanel() {
   const { workflows } = useDashboard();
+  const refreshDashboard = useDashboardRefresh();
   const [items, setItems] = useState<AgentWorkflow[]>(workflows);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [preparingId, setPreparingId] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<WorkflowArtifact | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   function flash(message: string) {
     setToast(message);
-    window.setTimeout(() => setToast(null), 3200);
+    window.setTimeout(() => setToast(null), 3600);
   }
+
+  const patch = (id: string, changes: Partial<AgentWorkflow>) =>
+    setItems((prev) => prev.map((w) => (w.id === id ? { ...w, ...changes } : w)));
 
   async function approve(id: string) {
     setBusyId(id);
     try {
       const r = await approveWorkflow(id);
-      setItems((prev) =>
-        prev.map((w) =>
-          w.id === id
-            ? {
-                ...w,
-                status: "approved",
-                runLog: r.run_log ?? w.runLog,
-                steps: w.steps.map((s) => ({ ...s, done: true })),
-              }
-            : w,
-        ),
-      );
+      patch(id, {
+        status: "approved",
+        runLog: r.run_log ?? null,
+        artifact: r.artifact ?? null,
+        steps: items
+          .find((w) => w.id === id)!
+          .steps.map((s) => ({ ...s, done: true })),
+      });
       flash(r.run_log ?? "Approved & run.");
+      refreshDashboard(); // closed loop: KPIs / accounts move
     } catch {
       flash("Couldn't run the play — is the API reachable?");
     } finally {
@@ -255,14 +321,31 @@ export default function AgentWorkflowPanel() {
     setBusyId(id);
     try {
       await dismissWorkflow(id);
-      setItems((prev) =>
-        prev.map((w) => (w.id === id ? { ...w, status: "dismissed" } : w)),
-      );
+      patch(id, { status: "dismissed" });
       flash("Workflow dismissed and logged for model feedback.");
     } catch {
       flash("Couldn't dismiss — is the API reachable?");
     } finally {
       setBusyId(null);
+    }
+  }
+
+  async function deliverable(wf: AgentWorkflow) {
+    if (wf.artifact) {
+      setViewing(wf.artifact);
+      return;
+    }
+    setPreparingId(wf.id);
+    try {
+      const { artifact } = await prepareWorkflow(wf.id);
+      if (artifact) {
+        patch(wf.id, { artifact });
+        setViewing(artifact);
+      }
+    } catch {
+      flash("Couldn't prepare the deliverable — is the API reachable?");
+    } finally {
+      setPreparingId(null);
     }
   }
 
@@ -281,8 +364,8 @@ export default function AgentWorkflowPanel() {
           Agent Workflows
         </h2>
         <span className="muted">
-          {items.length} generated from live signals · {pending} awaiting review ·
-          human-in-the-loop
+          {items.length} generated from live signals · {pending} awaiting review
+          · approving updates the account
         </span>
       </div>
 
@@ -292,11 +375,20 @@ export default function AgentWorkflowPanel() {
             key={wf.id}
             wf={wf}
             busy={busyId === wf.id}
+            preparing={preparingId === wf.id}
             onApprove={approve}
             onDismiss={dismiss}
+            onDeliverable={deliverable}
           />
         ))}
       </div>
+
+      {viewing && (
+        <WorkflowArtifactDrawer
+          artifact={viewing}
+          onClose={() => setViewing(null)}
+        />
+      )}
 
       {toast && (
         <div className="toast">

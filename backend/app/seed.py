@@ -7,7 +7,7 @@ only takes effect on a fresh database — delete ``atlas.db`` (or call
 """
 from __future__ import annotations
 
-from sqlalchemy import select
+from sqlalchemy import inspect, select, text
 
 from .db import Base, SessionLocal, engine
 from . import models
@@ -240,6 +240,17 @@ def _seed(session) -> None:
     session.commit()
 
 
+def _ensure_columns() -> None:
+    """Lightweight, idempotent migration: add columns create_all() can't add to
+    a table that already exists (e.g. workflow_states.artifact on an older DB)."""
+    insp = inspect(engine)
+    if "workflow_states" in insp.get_table_names():
+        cols = {c["name"] for c in insp.get_columns("workflow_states")}
+        if "artifact" not in cols:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE workflow_states ADD COLUMN artifact JSON"))
+
+
 def init_db(force: bool = False) -> None:
     """Create tables and seed them if empty. Idempotent; safe to call on every boot.
 
@@ -248,6 +259,7 @@ def init_db(force: bool = False) -> None:
     if force:
         Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
+    _ensure_columns()
     with SessionLocal() as session:
         already_seeded = session.execute(select(models.Kpi.pk).limit(1)).first()
         if not already_seeded:

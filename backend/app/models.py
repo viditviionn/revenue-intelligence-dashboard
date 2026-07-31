@@ -113,9 +113,29 @@ class WorkflowState(Base):
     """
     __tablename__ = "workflow_states"
     workflow_id: Mapped[str] = mapped_column(String, primary_key=True)
-    status: Mapped[str] = mapped_column(String)  # approved | dismissed
+    status: Mapped[str] = mapped_column(String)  # awaiting_review | approved | dismissed
     decided_at: Mapped[str] = mapped_column(String)
     run_log: Mapped[str | None] = mapped_column(String, nullable=True)
+    # The generated deliverable (quote / brief / plan). See app.artifacts.
+    artifact: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+
+
+class AccountAdjustment(Base):
+    """A reversible, read-time overlay applied to an account when a workflow is
+    approved — the closed loop. One row per workflow; deltas are summed onto the
+    seeded account so KPIs/forecast/anomalies move without mutating the seed.
+    """
+    __tablename__ = "account_adjustments"
+    workflow_id: Mapped[str] = mapped_column(String, primary_key=True)
+    account: Mapped[str] = mapped_column(String, index=True)
+    arr_delta: Mapped[int] = mapped_column(Integer, default=0)
+    churn_risk_delta: Mapped[float] = mapped_column(Float, default=0.0)
+    health_delta: Mapped[int] = mapped_column(Integer, default=0)
+    usage_delta: Mapped[int] = mapped_column(Integer, default=0)
+    seats_delta: Mapped[int] = mapped_column(Integer, default=0)
+    seats_active_delta: Mapped[int] = mapped_column(Integer, default=0)
+    expansion_delta: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[str] = mapped_column(String)
 
 
 class Deal(Base):

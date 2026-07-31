@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import select
 
-from . import data, models
+from . import artifacts, data, models
 from .db import SessionLocal
 
 MAX_WORKFLOWS = 12
@@ -180,7 +180,7 @@ def generate_workflows() -> list[dict]:
     the combined set biggest-impact first.
     """
     by_kind: dict[str, list[dict]] = {}
-    for a in data.get_accounts():
+    for a in data.get_accounts_base():
         w = _for_account(a)
         if w:
             by_kind.setdefault(w["kind"], []).append(w)
@@ -204,10 +204,12 @@ def list_workflows() -> list[dict]:
         if st:
             w["status"] = st.status
             w["run_log"] = st.run_log
+            w["artifact"] = st.artifact
             if st.status == "approved":
                 w["steps"] = [{**step, "done": True} for step in w["steps"]]
         else:
             w["run_log"] = None
+            w["artifact"] = None
     return wfs
 
 
@@ -230,21 +232,64 @@ def run_log_for(w: dict) -> str:
     }.get(w["kind"], f"Executed play for {name}.")
 
 
-def decide(workflow_id: str, status: str, run_log: str | None) -> None:
-    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def decide(workflow_id: str, status: str, run_log: str | None, artifact: dict | None = None) -> None:
     with SessionLocal() as s:
         st = s.get(models.WorkflowState, workflow_id)
         if st is None:
-            s.add(models.WorkflowState(
-                workflow_id=workflow_id, status=status, decided_at=now, run_log=run_log))
+            s.add(models.WorkflowState(workflow_id=workflow_id, status=status,
+                                       decided_at=_now(), run_log=run_log, artifact=artifact))
         else:
-            st.status, st.decided_at, st.run_log = status, now, run_log
+            st.status, st.decided_at, st.run_log = status, _now(), run_log
+            if artifact is not None:
+                st.artifact = artifact
         s.commit()
 
 
+def prepare(workflow_id: str) -> dict | None:
+    """Generate + persist the play's artifact without deciding on it."""
+    w = find(workflow_id)
+    if w is None:
+        return None
+    artifact = artifacts.build_artifact(w)
+    with SessionLocal() as s:
+        st = s.get(models.WorkflowState, workflow_id)
+        if st is None:
+            s.add(models.WorkflowState(workflow_id=workflow_id, status="awaiting_review",
+                                       decided_at=_now(), run_log=None, artifact=artifact))
+        else:
+            st.artifact = artifact
+        s.commit()
+    return artifact
+
+
+def apply_approval(w: dict, run_log: str) -> dict | None:
+    """Approve: persist status + run log + artifact, and apply the closed-loop
+    account adjustment. Returns the generated artifact."""
+    artifact = artifacts.build_artifact(w)
+    decide(w["id"], "approved", run_log, artifact)
+    deltas = artifacts.adjustment_for(w, artifact)
+    with SessionLocal() as s:
+        adj = s.get(models.AccountAdjustment, w["id"])
+        if adj is None:
+            adj = models.AccountAdjustment(workflow_id=w["id"], account=w["account"], created_at=_now())
+            s.add(adj)
+        for k, v in deltas.items():
+            setattr(adj, k, v)
+        s.commit()
+    return artifact
+
+
 def reset(workflow_id: str) -> None:
+    """Undo a decision and reverse any account adjustment it applied."""
     with SessionLocal() as s:
         st = s.get(models.WorkflowState, workflow_id)
         if st:
             s.delete(st)
-            s.commit()
+        adj = s.get(models.AccountAdjustment, workflow_id)
+        if adj:
+            s.delete(adj)
+        s.commit()

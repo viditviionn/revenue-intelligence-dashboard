@@ -184,6 +184,28 @@ export interface AgentStep {
   done: boolean;
 }
 
+export interface ArtifactMetric {
+  label: string;
+  value: string;
+}
+export interface ArtifactLineItem {
+  desc: string;
+  detail: string;
+  amount: string;
+}
+export interface ArtifactSection {
+  heading: string;
+  items: string[];
+}
+export interface WorkflowArtifact {
+  type: string;
+  title: string;
+  summary: string;
+  metrics: ArtifactMetric[];
+  line_items: ArtifactLineItem[] | null;
+  sections: ArtifactSection[];
+}
+
 export interface AgentWorkflow {
   id: string;
   kind: WorkflowKind;
@@ -201,4 +223,6 @@ export interface AgentWorkflow {
   createdAgo: string;
   /** The recorded action from an approved & run play; null until run. */
   runLog?: string | null;
+  /** The generated deliverable (quote / brief / plan); null until prepared. */
+  artifact?: WorkflowArtifact | null;
 }

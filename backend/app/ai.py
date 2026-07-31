@@ -304,8 +304,14 @@ _KIND_LABEL = {
 }
 
 
-async def stream_workflow_draft(workflow_id: str) -> AsyncIterator[str]:
-    """Draft a richer, grounded play for one generated workflow (on demand)."""
+async def stream_workflow_draft(
+    workflow_id: str, instruction: str | None = None
+) -> AsyncIterator[str]:
+    """Draft a richer, grounded play for one generated workflow (on demand).
+
+    An optional operator ``instruction`` steers the draft — e.g. "write it as a
+    Slack message to the AE" or "emphasize the security concerns".
+    """
     from . import workflows
 
     w = workflows.find(workflow_id)
@@ -321,10 +327,16 @@ async def stream_workflow_draft(workflow_id: str) -> AsyncIterator[str]:
             f"{acct['seats_active']}/{acct['seats']} seats active, renews in "
             f"{acct['renewal_in_days']}d, owner {acct['owner']}).\n"
         )
+    steer = ""
+    if instruction and instruction.strip():
+        steer = (
+            f"\nOperator instruction (follow this): {instruction.strip()}\n"
+            "Honor the instruction while staying grounded in the facts above.\n"
+        )
     prompt = (
         f"Play type: {_KIND_LABEL.get(w['kind'], w['kind'])}\n"
         f"Situation: {w['summary']}\n"
-        f"{acct_ctx}\n"
+        f"{acct_ctx}{steer}\n"
         "Draft the play: a 2–3 sentence rationale for why to act now, then 3–4 concrete next "
         "steps as a bulleted list the account owner can execute this week. Be specific with "
         "dollars and timing. Start directly, no preamble."
